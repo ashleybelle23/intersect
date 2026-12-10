@@ -77,6 +77,7 @@ button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
   <button class="tab" role="tab" data-act="tab" data-w="swap" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Swap</button>
   <button class="tab" role="tab" data-act="tab" data-w="cancel" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M5 4l10 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Cancel</button>
   <button class="tab" role="tab" data-act="tab" data-w="spot" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Spot the slip</button>
+  <button class="tab" role="tab" data-act="tab" data-w="stats" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V3M3 17h14M6 13l3.5-4 3 2.5L17 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>My progress</button>
   <button class="tab" role="tab" data-act="tab" data-w="family" aria-selected="false" id="famtab" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="14" cy="8" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 17c.6-3 2.6-4.5 5-4.5s4.4 1.5 5 4.5M12.5 13c2.5 0 4.5 1 5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Family</button>
   <button class="tab" role="tab" data-act="tab" data-w="light" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 1 4 11h5l-1 8 7-10h-5z" fill="currentColor"/></svg>Lightning</button>
 </nav>
@@ -208,6 +209,35 @@ button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .walk li{padding-left:4px}
 .walk b{display:block;font-size:19px;line-height:1.35}
 .walk span{display:block;font-size:16px;color:var(--soft);margin-top:2px}
+.sts{display:grid;gap:20px}
+.shead{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--bg) 55%,var(--paper))}
+.kpi span{display:block;font-size:13px;font-weight:700;color:var(--soft)}
+.kpi b{display:block;font:800 clamp(28px,4vw,36px)/1.1 Unbounded,sans-serif;letter-spacing:-.02em;margin:4px 0 2px}
+.kpi em{font-style:normal;font-size:14px;font-weight:600}
+.up{color:var(--ok)}.dn{color:var(--bad)}
+.sec h3{font:600 17px Unbounded,sans-serif;margin:0 0 4px}
+.sec>p{margin:0 0 10px;font-size:14px;color:var(--soft)}
+.skr{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.skr>b{font-size:15px}
+.skr small{grid-column:2/-1;font-size:13px;color:var(--soft);margin-top:-4px}
+.trk{height:14px;border-radius:99px;background:color-mix(in srgb,var(--rule) 70%,var(--paper));overflow:hidden}
+.trk i{display:block;height:100%;border-radius:99px;background:var(--a)}
+.skr .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.skr.none{opacity:.55}
+.chart{position:relative;height:220px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.chart .gl{stroke:var(--rule)}.chart text{font:600 12px "DM Sans",sans-serif;fill:var(--soft)}
+.chart .ln{fill:none;stroke:var(--a);stroke-width:2.4;stroke-linejoin:round}
+.chart .pt{fill:var(--a);stroke:var(--paper);stroke-width:2}
+.chart .bar{fill:var(--b)}
+.tip{position:absolute;pointer-events:none;padding:6px 10px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;white-space:nowrap;transform:translate(-50%,-115%)}
+.tip[hidden]{display:none}
+.trp{display:grid;gap:8px}
+.trp div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--bg) 45%,var(--paper));font-size:15px}
+.trp em{font-style:normal;font-weight:700;white-space:nowrap}
+.next{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;border:2px dashed var(--a)}
+.next p{margin:0;flex:1 1 240px;font-size:16px}
 .lz{display:grid;gap:14px;justify-items:start;max-width:640px}
 .lz h2{font:800 clamp(28px,4vw,40px)/1.05 Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 .lz p{margin:0;font-size:17px}
@@ -492,10 +522,11 @@ function shake(){const s=$('#stage');s.classList.remove('shk');void s.offsetWidt
 
 /* ---------- scoring ---------- */
 function gain(n){if(n<=0)return;const b=lvl(P.xp);P.xp+=n;save();renderTop();pop('+'+n+' XP');const a=lvl(P.xp);if(a>b){toast('Level up! You\'re now: '+TT[a]);boom(110);sWin();const sk=SKINS.find(s=>s[2]===a);if(sk)toast('New theme unlocked: '+sk[1]);renderSide()}}
-function right(n){P.streak++;if(P.streak>P.bestStreak)P.bestStreak=P.streak;if(P.streak>=10)badge('fire');sOk();gain(n)}
-function wrong(trap){P.streak=0;sBad();if(trap)P.traps[trap]=(P.traps[trap]||0)+1;save();renderTop();renderSide(trap)}
+function logA(sk,ok,tr){const d=today();if(!P.st)P.st={};const day=P.st[d]=P.st[d]||{};const k=day[sk]=day[sk]||[0,0];k[ok?0:1]++;if(tr){day.t=day.t||{};day.t[tr]=(day.t[tr]||0)+1}const ks=Object.keys(P.st).sort();while(ks.length>60)delete P.st[ks.shift()]}
+function right(n){logA(W,1);P.streak++;if(P.streak>P.bestStreak)P.bestStreak=P.streak;if(P.streak>=10)badge('fire');sOk();gain(n)}
+function wrong(trap){logA(W,0,trap);P.streak=0;sBad();if(trap)P.traps[trap]=(P.traps[trap]||0)+1;save();renderTop();renderSide(trap)}
 function countDay(){const t=today();if(P.lastDay===t)return;const gap=P.lastDay?dayDiff(P.lastDay,t):99;P.dayStreak=gap===1?P.dayStreak+1:1;P.lastDay=t;P.days=[...P.days,t].slice(-60);if(P.dayStreak>P.bestDay)P.bestDay=P.dayStreak;const n=P.dayStreak;toast(n>1?'Day '+n+' streak! Keep it going.':'Today counts! Day 1 of your streak.');gain(10*Math.min(n,7));for(const [k,d] of [['d3',3],['d7',7],['d14',14],['d30',30]])if(n>=d)badge(k);if(n%7===0&&P.freezes<2){P.freezes++;toast('You earned a streak freeze. It saves your streak if you miss a day.')}}
-function solved(clean){P.cnt.solves++;P.today++;if(P.today===GOAL)countDay();if(P.today===8){toast('Daily goal smashed: 8 solves today! +25 XP');gain(25)}badge('first');if(clean){P.cnt.clean++;if(P.cnt.clean>=5)badge('clean5')}save();renderTop();boom(clean?70:35);sWin()}
+function solved(clean){{const day=(P.st=P.st||{})[today()]=(P.st[today()]||{});day.n=(day.n||0)+1;if(clean)day.c=(day.c||0)+1}P.cnt.solves++;P.today++;if(P.today===GOAL)countDay();if(P.today===8){toast('Daily goal smashed: 8 solves today! +25 XP');gain(25)}badge('first');if(clean){P.cnt.clean++;if(P.cnt.clean>=5)badge('clean5')}save();renderTop();boom(clean?70:35);sWin()}
 function badge(k){if(P.badges[k])return;P.badges[k]=1;save();toast('Sticker unlocked: '+BD.find(b=>b[0]===k)[1]);renderSide()}
 
 /* ---------- chrome ---------- */
@@ -509,7 +540,7 @@ function applySkin(){if(P.skin==='bubblegum')document.documentElement.removeAttr
 let C=['',''];
 const coach=()=>`<div class="coach ${C[1]}" id="coach">${C[0]}</div>`;
 function setCoach(t,k=''){C=[t,k];const el=$('#coach');if(el){el.className='coach '+k;el.textContent=t}}
-const learnBar=()=>(W==='family'||(W==='light'&&Z&&Z.on))?'':`<div class="learn"><button data-act="learn" data-k="know"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h5a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H3zM17 4h-5a2 2 0 0 0-2 2v11a2 2 0 0 1 2-2h5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>What I need to know</button><button data-act="learn" data-k="demo"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 6.5v7l6-3.5z" fill="currentColor"/></svg>Watch tutorial</button></div>`;
+const learnBar=()=>(W==='family'||W==='stats'||(W==='light'&&Z&&Z.on))?'':`<div class="learn"><button data-act="learn" data-k="know"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h5a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H3zM17 4h-5a2 2 0 0 0-2 2v11a2 2 0 0 1 2-2h5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>What I need to know</button><button data-act="learn" data-k="demo"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 6.5v7l6-3.5z" fill="currentColor"/></svg>Watch tutorial</button></div>`;
 const stage=h=>{$('#stage').innerHTML=learnBar()+h};
 const HINT={story:'Turn the story into lines: what they START with is b, and how much it changes each time (each day, each drink, each 10 minutes) is the slope. The tie or break-even point is where the lines cross.',graph:'Turn each equation into y = mx + b. Start at b on the y-axis, then go up or down by the rise and right by the run. The point where the lines cross is the answer.',
  swap:'Substitution: get one variable alone, plug that whole expression into the other equation in parentheses, solve, then plug back in to get the other variable.',
@@ -631,7 +662,7 @@ function renderSpot(){const k=K;
  stage(`<div class="sys"><div><i>①</i>${k.e1}</div><div><i>②</i>${k.e2}</div></div><div class="duo"><div class="pad nb"><p class="who">Tap the line with the mistake</p>${k.L.map((l,i)=>`<button class="wl${k.ok.has(i)?' fine':''}${k.ph&&i===k.bad?' oops':''}" data-act="kline" data-i="${i}"${k.ph?' disabled':''}><span>${i+1}</span>${l}${k.ph&&i===k.bad?`<em>should be ${k.fix}</em>`:''}</button>`).join('')}</div><div class="ctl"><div class="task">Find the slip in your partner's work.</div>${k.ph?'<button class="go" data-act="knew">Next paper</button>':'<button class="opt" data-act="kclean">No mistakes here</button>'}${coach()}${k.ph?'':tools('spot')}</div></div>`)}
 function kLine(i){if(K.ph)return;
  if(i===K.bad){K.ph=1;right(12);P.cnt.spot++;if(P.cnt.spot>=5)badge('spot5');solved(!K.slip);C=['Caught it! '+K.why,'ok']}
- else{K.ok.add(i);K.slip=1;P.streak=0;sBad();save();renderTop();C=[`Line ${i+1} checks out.`+(K.bad<0?' Maybe nothing is wrong?':' Keep looking.'),'bad']}
+ else{K.ok.add(i);K.slip=1;P.streak=0;sBad();logA('spot',0);save();renderTop();C=[`Line ${i+1} checks out.`+(K.bad<0?' Maybe nothing is wrong?':' Keep looking.'),'bad']}
  renderSpot()}
 function kClean(){if(K.bad<0){K.ph=1;right(12);solved(!K.slip);C=['Correct: every line checks out. Sometimes your partner is right!','ok']}else{K.slip=1;wrong(null);C=['There\'s a slip in here somewhere. Compare each line with the one before it.','bad'];shake()}renderSpot()}
 
@@ -650,8 +681,8 @@ function lq(){const t=pick(['count','count','dist','dist','check','point']);
 function newLight(){Z={on:0,res:null};C=['',''];renderLight()}
 function renderLight(){if(!Z.on){stage(`<div class="lz"><h2>Lightning round</h2><p>60 seconds of rapid-fire questions: how many solutions, distributing negatives, checking points. Three right in a row doubles your points. Six triples them.</p><p>Best score: <b>${P.best}</b></p>${Z.res!=null?`<p class="res">You scored <b>${Z.res}</b> and earned ${Math.round(Z.res/2)} XP.${Z.res>P.prev?' New personal best!':''}</p>`:''}<button class="go" data-act="lstart">${Z.res!=null?'Play again':'Start'}</button></div>`);return}
  const q=Z.q;stage(`<div class="lz on"><div class="tbar"><i id="tfill" style="width:${Z.t/60*100}%"></i></div><div class="lstat"><span>Score <b>${Z.score}</b></span><span class="cmb">${Z.combo>=6?'×3':Z.combo>=3?'×2':'×1'} combo</span></div><p class="lp">${q.p}</p>${q.s?`<div class="sys sm">${q.s.map((s,i)=>`<div><i>${i?'②':'①'}</i>${s}</div>`).join('')}</div>`:''}<div class="opts">${q.o.map((o,i)=>`<button class="opt" data-act="lopt" data-i="${i}">${o.t}</button>`).join('')}</div></div>`)}
-function lStart(){P.prev=P.best;Object.assign(Z,{on:1,t:60,score:0,combo:0,lock:0,q:lq()});renderLight();Z.iv=setInterval(()=>{Z.t-=.1;const f=$('#tfill');if(f)f.style.width=Math.max(0,Z.t/60*100)+'%';if(Z.t<=0){clearInterval(Z.iv);Z.on=0;Z.res=Z.score;if(Z.score>P.best)P.best=Z.score;if(Z.score>=100)badge('fast');save();gain(Math.round(Z.score/2));if(Z.score)boom(60);renderLight()}},100)}
-function lPick(i,btn){if(Z.lock||!Z.on)return;Z.lock=1;const o=Z.q.o[i],bs=document.querySelectorAll('[data-act=lopt]');
+function lStart(){P.prev=P.best;Object.assign(Z,{on:1,t:60,score:0,combo:0,lock:0,q:lq()});renderLight();Z.iv=setInterval(()=>{Z.t-=.1;const f=$('#tfill');if(f)f.style.width=Math.max(0,Z.t/60*100)+'%';if(Z.t<=0){clearInterval(Z.iv);Z.on=0;Z.res=Z.score;if(Z.score>P.best)P.best=Z.score;if(Z.score>=100)badge('fast');{const day=(P.st=P.st||{})[today()]=(P.st[today()]||{});day.ls=Math.max(day.ls||0,Z.score)}save();gain(Math.round(Z.score/2));if(Z.score)boom(60);renderLight()}},100)}
+function lPick(i,btn){if(Z.lock||!Z.on)return;Z.lock=1;const o=Z.q.o[i],bs=document.querySelectorAll('[data-act=lopt]');logA('light',!!o.ok);
  if(o.ok){Z.combo++;Z.score+=10*(Z.combo>=6?3:Z.combo>=3?2:1);sOk();btn.classList.add('yes')}else{Z.combo=0;sBad();btn.classList.add('no');bs.forEach((b,j)=>{if(Z.q.o[j].ok)b.classList.add('yes')})}
  setTimeout(()=>{if(!Z||!Z.on)return;Z.lock=0;Z.q=lq();renderLight()},o.ok?260:900)}
 
@@ -851,9 +882,43 @@ function renderFam(){if(W!=='family'||!FAM)return;
   FAM.busy=0;FAM.open=-1;FAM.msg=ok?['Done. '+r.username+'\'s new password is set. Tell them what it is, and they can sign in with it now.','ok']:[/not allowed/i.test(m)?'Only parent accounts can reset passwords.':/another parent/i.test(m)?'You can\'t reset another parent\'s password here.':'Couldn\'t change the password. Make sure the reset function was added in Supabase.','bad'];renderFam()})}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+
+/* ---------- My progress (analytics) ---------- */
+const SKN={graph:'Graphing',swap:'Substitution',cancel:'Elimination',spot:'Finding mistakes',light:'Lightning facts',story:'Word problems'};
+function dkAgo(n){const d=new Date();d.setDate(d.getDate()-n);return dk(d)}
+function sumWin(a,b){const o={r:0,w:0,n:0,c:0,t:{},sk:{}};for(let i=a;i<=b;i++){const day=(P.st||{})[dkAgo(i)];if(!day)continue;o.n+=day.n||0;o.c+=day.c||0;for(const s in SKN)if(day[s]){o.r+=day[s][0];o.w+=day[s][1];const k=o.sk[s]=o.sk[s]||[0,0];k[0]+=day[s][0];k[1]+=day[s][1]}for(const t in day.t||{})o.t[t]=(o.t[t]||0)+day.t[t]}return o}
+const pct=(r,w)=>r+w?Math.round(r/(r+w)*100):null;
+let SRO=null;
+function renderStats(){const A=sumWin(0,6),B=sumWin(7,13),T=sumWin(0,13),aA=pct(A.r,A.w),aB=pct(B.r,B.w),tot=A.r+A.w;
+ if(!T.r&&!T.w){stage(`<div class="sts"><div class="lz"><h2>My progress</h2><p>Your stats start here. Solve a few problems in any mode and this page fills up: how accurate you are in each skill, whether you're improving week to week, and which mistakes are fading away.</p><div class="row"><button class="go" data-act="tab" data-w="story">Play Story mode</button><button class="go" data-act="tab" data-w="graph">Practice graphing</button></div></div></div>`);return}
+ const dlt=(a,b)=>a==null||b==null?'':a>=b?`<em class="up">▲ ${a-b} points vs last week</em>`:`<em class="dn">▼ ${b-a} points vs last week</em>`;
+ const rows=Object.keys(SKN).map(s=>{const k=T.sk[s];if(!k)return `<div class="skr none"><b>${SKN[s]}</b><div class="trk"></div><span class="v">–</span><small>Not tried yet</small></div>`;
+  const a=pct(k[0],k[1]),ka=A.sk[s],kb=B.sk[s],pa=ka&&ka[0]+ka[1]>=5?pct(ka[0],ka[1]):null,pb=kb&&kb[0]+kb[1]>=5?pct(kb[0],kb[1]):null,lab=a>=85?'Strong':a>=60?'Getting there':'Keep practicing';
+  return `<div class="skr"><b>${SKN[s]}</b><div class="trk" role="img" aria-label="${SKN[s]} ${a}% right"><i style="width:${a}%"></i></div><span class="v">${a}%</span><small>${lab} · ${k[0]+k[1]} answers${pa!=null&&pb!=null?(pa===pb?' · same as last week':pa>pb?` · <span class="up">up ${pa-pb} from last week</span>`:` · <span class="dn">down ${pb-pa} from last week</span>`):''}</small></div>`}).join('');
+ const traps=Object.keys(TR).map(t=>{const a=A.t[t]||0,b=B.t[t]||0;if(!a&&!b)return '';const msg=b&&a<b?`<em class="up">${b-a} fewer than last week</em>`:a>b?`<em class="dn">${a-b} more than last week</em>`:`<em>same as last week</em>`;return `<div><span><b>${TR[t][0]}</b>: ${a} this week</span>${msg}</div>`}).join('');
+ let weak=null;for(const s of ['graph','swap','cancel','spot']){const k=T.sk[s];const a=k?pct(k[0],k[1]):-1;if(!k||k[0]+k[1]<5){if(!weak||weak[1]>=0)weak=[s,-1]}else if(!weak||(weak[1]>=0&&a<weak[1]))weak=[s,a]}
+ const nx=weak?`<div class="next"><p>${weak[1]<0?`<b>Try ${SKN[weak[0]]} next.</b> You haven't practiced it much yet, and it's on your worksheets.`:`<b>Practice ${SKN[weak[0]]} next.</b> It's your lowest skill right now at ${weak[1]}%. A few rounds will move it fast.`}</p><button class="go" data-act="tab" data-w="${weak[0]}">Practice it</button></div>`:'';
+ stage(`<div class="sts"><div class="lz on"><h2>My progress</h2></div>
+<div class="shead"><div class="kpi"><span>Right on the first try, this week</span><b>${aA==null?'–':aA+'%'}</b>${dlt(aA,aB)||`<em>${tot} answers so far</em>`}</div><div class="kpi"><span>Problems solved this week</span><b>${A.n}</b><em>${A.c} with zero slips</em></div><div class="kpi"><span>Day streak</span><b>${P.dayStreak}</b><em>Best: ${P.bestDay}</em></div></div>
+${nx}
+<div class="sec"><h3>Accuracy by skill</h3><p>Share of answers right on the first try, last 14 days.</p>${rows}</div>
+<div class="sec"><h3>Daily accuracy</h3><p>Share right on the first try each day, last 14 days. Days with fewer than 3 answers are skipped.</p><div class="chart" id="cacc"><svg></svg><div class="tip" hidden></div></div></div>
+<div class="sec"><h3>Answers per day</h3><p>How much you practiced each day, last 14 days.</p><div class="chart" id="cvol" style="height:160px"><svg></svg><div class="tip" hidden></div></div></div>
+${traps?`<div class="sec"><h3>Mistakes to watch</h3><p>Traps you fell into this week compared with last week. Fewer is better.</p><div class="trp">${traps}</div></div>`:''}</div>`);
+ const days=[];for(let i=13;i>=0;i--){const k=dkAgo(i),day=(P.st||{})[k]||{};let r=0,w=0;for(const s in SKN)if(day[s]){r+=day[s][0];w+=day[s][1]}const d=new Date();d.setDate(d.getDate()-i);days.push({lab:(d.getMonth()+1)+'/'+d.getDate(),r,w,a:r+w>=3?Math.round(r/(r+w)*100):null})}
+ const draw=()=>{const box=$('#cacc'),box2=$('#cvol');if(!box||!box2)return;
+  {const s=box.querySelector('svg'),W2=box.clientWidth,H2=box.clientHeight,l=40,r=14,t=12,b=28,x=i=>l+i*(W2-l-r)/13,y=v=>t+(1-v/100)*(H2-t-b);let o='';for(const v of [0,50,100])o+=`<line class="gl" x1="${l}" x2="${W2-r}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+   days.forEach((d,i)=>{const st=W2<520?4:2;if((i%st===0&&i<=13-st)||i===13)o+=`<text x="${x(i)}" y="${H2-8}" text-anchor="${i===13?'end':'middle'}">${i===13?'Today':d.lab}</text>`});
+   let path='',seg=false;days.forEach((d,i)=>{if(d.a==null){seg=false;return}path+=(seg?'L':'M')+x(i)+' '+y(d.a);seg=true});o+=`<path class="ln" d="${path}"/>`;
+   days.forEach((d,i)=>{if(d.a!=null)o+=`<circle class="pt" r="5" cx="${x(i)}" cy="${y(d.a)}"/><rect x="${x(i)-14}" y="${t}" width="28" height="${H2-t-b}" fill="transparent" data-tip="${i===13?'Today':d.lab}: ${d.a}% right (${d.r} of ${d.r+d.w})" data-x="${x(i)}" data-y="${y(d.a)}"/>`});s.innerHTML=o}
+  {const s=box2.querySelector('svg'),W2=box2.clientWidth,H2=box2.clientHeight,l=40,r=12,t=12,b=28,mx=Math.max(5,...days.map(d=>d.r+d.w)),bw=Math.max(4,(W2-l-r)/14-6),x=i=>l+i*(W2-l-r)/14+((W2-l-r)/14-bw)/2,y=v=>t+(1-v/mx)*(H2-t-b);let o=`<line class="gl" x1="${l}" x2="${W2-r}" y1="${y(0)}" y2="${y(0)}"/><text x="${l-6}" y="${y(mx)+4}" text-anchor="end">${mx}</text><text x="${l-6}" y="${y(0)+4}" text-anchor="end">0</text>`;
+   days.forEach((d,i)=>{const n=d.r+d.w;if(n){const yy=y(n);o+=`<path class="bar" d="M${x(i)} ${y(0)}V${yy+4}q0 -4 4 -4h${bw-8}q4 0 4 4V${y(0)}z"/>`}o+=`<rect x="${x(i)-2}" y="${t}" width="${bw+4}" height="${H2-t-b}" fill="transparent" data-tip="${i===13?'Today':d.lab}: ${n} answer${n===1?'':'s'}" data-x="${x(i)+bw/2}" data-y="${n?y(n):y(0)}"/>`;{const st=W2<520?4:2;if((i%st===0&&i<=13-st)||i===13)o+=`<text x="${i===13?x(i)+bw:x(i)+bw/2}" y="${H2-8}" text-anchor="${i===13?'end':'middle'}">${i===13?'Today':d.lab}</text>`}});s.innerHTML=o}};
+ draw();if(SRO)SRO.disconnect();SRO=new ResizeObserver(draw);SRO.observe($('#cacc'));
+ for(const id of ['#cacc','#cvol']){const c=$(id),tp=c.querySelector('.tip');c.addEventListener('pointermove',e=>{const r=e.target.closest('[data-tip]');if(!r){tp.hidden=true;return}tp.hidden=false;tp.textContent=r.dataset.tip;tp.style.left=r.dataset.x+'px';tp.style.top=r.dataset.y+'px'});c.addEventListener('pointerleave',()=>{tp.hidden=true})}}
+
 /* ---------- routing ---------- */
 let W='graph';
-const NEW={family:()=>newFamily(),story:()=>storyStart(Math.min(P.story,EPS.length-1)),graph:newGraph,swap:newSwap,cancel:newCancel,spot:newSpot,light:newLight};
+const NEW={stats:()=>renderStats(),family:()=>newFamily(),story:()=>storyStart(Math.min(P.story,EPS.length-1)),graph:newGraph,swap:newSwap,cancel:newCancel,spot:newSpot,light:newLight};
 function go(w){W=w;if(Z&&Z.iv)clearInterval(Z.iv);Z=null;if(ST)clearTimeout(ST.tm);document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.w===w)));NEW[w]()}
 document.addEventListener('click',e=>{
  const sv=e.target.closest('svg.board');if(sv&&W==='graph'&&G&&G.ph===2){gTap(e,sv);return}
