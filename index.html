@@ -403,6 +403,14 @@ button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .fam td{padding:10px;border-bottom:1px solid var(--rule)}
 .fam td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fam b{font-size:16px}
+.fam .ghostbtn{min-height:38px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.frow td{background:color-mix(in srgb,var(--hi) 22%,var(--paper))}
+.fform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.fform label{display:grid;gap:4px;font-size:14px;flex:1 1 220px}
+.fform input{min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:16px "DM Sans",sans-serif}
+.fmsg{padding:10px 14px;border-radius:12px;font-weight:600}
+.fmsg.ok{background:color-mix(in srgb,var(--ok) 16%,var(--paper))}
+.fmsg.bad{background:color-mix(in srgb,var(--bad) 14%,var(--paper))}
 </style>
 <div class="gate" id="gate" hidden><div class="gcard" role="dialog" aria-modal="true" aria-labelledby="gt">
   <div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><path d="M9 37 39 11" stroke="var(--a)" stroke-width="4.5" stroke-linecap="round"/><path d="M9 15 39 33" stroke="var(--b)" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="24" r="4.6" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/></svg><h1 id="gt">Intersect</h1></div>
@@ -827,11 +835,20 @@ $('#aout').addEventListener('click',async()=>{await push();try{await sb.auth.sig
 document.addEventListener('click',e=>{if(!$('#amenu').hidden&&!e.target.closest('#amenu')&&!e.target.closest('#acct'))$('#amenu').hidden=true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
+let FAM=null;
 async function newFamily(){stage(`<div class="lz on"><h2>Family</h2><p>Loading everyone's progress…</p></div>`);
- let rows=[];try{const {data,error}=await sb.from('progress').select('username,data,updated_at').order('updated_at',{ascending:false});if(error)throw error;rows=data||[]}catch(e){stage('<div class="lz"><h2>Family</h2><p>Couldn\'t load progress right now. Try again in a minute.</p></div>');return}
- if(W!=='family')return;
+ let rows=[];try{const {data,error}=await sb.from('progress').select('user_id,username,data,updated_at').order('updated_at',{ascending:false});if(error)throw error;rows=data||[]}catch(e){stage('<div class="lz"><h2>Family</h2><p>Couldn\'t load progress right now. Try again in a minute.</p></div>');return}
+ FAM={rows,open:-1,msg:'',busy:0};renderFam()}
+function renderFam(){if(W!=='family'||!FAM)return;
  const tr=d=>{const t=Object.entries(d.traps||{}).sort((a,b)=>b[1]-a[1])[0];return t&&TR[t[0]]?TR[t[0]][0]+' ×'+t[1]:'None yet'};
- stage(`<div class="lz on"><h2>Family</h2><p>Everyone's progress, newest first. Only parent accounts can see this.</p><div class="scroll"><table class="fam"><thead><tr><th>Player</th><th>Level</th><th>XP</th><th>Day streak</th><th>Today</th><th>Story</th><th>Top trap</th><th>Last played</th></tr></thead><tbody>${rows.map(r=>{const d=r.data||{},l=lvl(d.xp||0);return `<tr><td><b>${esc(r.username)}</b></td><td>${l+1} · ${TT[l]}</td><td class="n">${d.xp||0}</td><td class="n">${d.dayStreak||0}</td><td class="n">${d.day===today()?(d.today||0):0}</td><td class="n">${Math.min(d.story||0,6)}/6</td><td>${esc(tr(d))}</td><td>${ago(r.updated_at)}</td></tr>`}).join('')||'<tr><td colspan="8">No players yet.</td></tr>'}</tbody></table></div></div>`)}
+ const body=FAM.rows.map((r,i)=>{const d=r.data||{},l=lvl(d.xp||0),me=ME&&r.user_id===ME.id;
+  const row=`<tr><td><b>${esc(r.username)}</b>${me?' (you)':''}</td><td>${l+1} · ${TT[l]}</td><td class="n">${d.xp||0}</td><td class="n">${d.dayStreak||0}</td><td class="n">${d.day===today()?(d.today||0):0}</td><td class="n">${Math.min(d.story||0,6)}/6</td><td>${esc(tr(d))}</td><td>${ago(r.updated_at)}</td><td><button class="ghostbtn" data-act="fopen" data-i="${i}">${FAM.open===i?'Cancel':'Reset password'}</button></td></tr>`;
+  const form=FAM.open===i?`<tr class="frow"><td colspan="9"><form class="fform" id="fform" data-i="${i}"><label for="fpw">New password for <b>${esc(r.username)}</b><input id="fpw" type="text" autocomplete="new-password" minlength="6" maxlength="72" placeholder="At least 6 characters" required></label><button class="go" type="submit"${FAM.busy?' disabled':''}>${FAM.busy?'Saving…':'Set password'}</button></form></td></tr>`:'';
+  return row+form}).join('');
+ stage(`<div class="lz on"><h2>Family</h2><p>Everyone's progress, newest first. Only parent accounts can see this page. If someone forgets their password, set a new one here and tell them what it is. Their progress stays.</p>${FAM.msg?`<p class="fmsg ${FAM.msg[1]}" role="status">${esc(FAM.msg[0])}</p>`:''}<div class="scroll"><table class="fam"><thead><tr><th>Player</th><th>Level</th><th>XP</th><th>Day streak</th><th>Today</th><th>Story</th><th>Top trap</th><th>Last played</th><th></th></tr></thead><tbody>${body||'<tr><td colspan="9">No players yet.</td></tr>'}</tbody></table></div><button class="ghostbtn" data-act="frefresh">Refresh</button></div>`);
+ const f=$('#fform');if(f){$('#fpw').focus();f.addEventListener('submit',async e=>{e.preventDefault();const r=FAM.rows[+f.dataset.i],pw=$('#fpw').value;if(pw.length<6){FAM.msg=['Passwords need at least 6 characters.','bad'];renderFam();return}
+  FAM.busy=1;renderFam();let ok=true,m='';try{const {error}=await sb.rpc('parent_reset_password',{target:r.user_id,new_password:pw});if(error){ok=false;m=error.message}}catch(err){ok=false;m=String(err)}
+  FAM.busy=0;FAM.open=-1;FAM.msg=ok?['Done. '+r.username+'\'s new password is set. Tell them what it is, and they can sign in with it now.','ok']:[/not allowed/i.test(m)?'Only parent accounts can reset passwords.':/another parent/i.test(m)?'You can\'t reset another parent\'s password here.':'Couldn\'t change the password. Make sure the reset function was added in Supabase.','bad'];renderFam()})}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- routing ---------- */
@@ -863,6 +880,8 @@ document.addEventListener('click',e=>{
   case 'lstart':lStart();break;
   case 'lopt':lPick(i,t);break;
   case 'learn':openLearn(d.k);break;
+  case 'fopen':FAM.open=FAM.open===i?-1:i;FAM.msg='';renderFam();break;
+  case 'frefresh':newFamily();break;
   case 'ep':storyStart(i);break;
   case 'stpick':stPick(i);break;
   case 'stskip':stSkip();break;
