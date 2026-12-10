@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intersect</title>
+<meta name="claude:search" content="A sticker-book style practice game for systems of linear equations. Players graph two lines and tap where they cross, solve by substitution one step at a time, cancel a variable by elimination, find the slip in a classmate's worked solution, and race a 60-second lightning round. Includes a group-chat story mode where friends solve real-life problems, step-by-step tutorials, daily streaks, built-in study beats, and a chat math coach for quick questions like what rise over run means. Earns XP, levels, streaks, collectible stickers and unlockable color themes, like a Duolingo-style Algebra 1 drill.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful game for a teenager: sticker-book confidence, never babyish
+   IDEA a decorated school notebook: lined paper, washi tape, stickers, handwritten work
+   PICTURE the live board: coordinate grid you build lines on, or a notebook page of working
+   COLOUR bubblegum ground, plum ink, hot-pink line one, cobalt line two, lime highlighter
+   TYPE Unbounded for display, DM Sans for text, Patrick Hand for handwritten work
+   LAYOUT stats strip, world tabs, board + coach side by side, trap notes and stickers in a side column; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffdce9,#260b19);--ink:light-dark(#2a0b1c,#ffe8f1);--soft:light-dark(#7a4560,#d6a6bd);--paper:light-dark(#fffdfa,#35142a);--rule:light-dark(#f2c3d6,#53223c);--a:light-dark(#f2186d,#ff5597);--b:light-dark(#1f4fff,#7a9cff);--hi:light-dark(#c6f03a,#b8e636);--ok:light-dark(#0b8f4f,#45d690);--bad:light-dark(#d81f26,#ff7272)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-skin=matcha]{--bg:light-dark(#dcefcb,#0e1d0b);--ink:light-dark(#13260d,#e7f7da);--soft:light-dark(#4c6a3e,#a6c896);--paper:light-dark(#fbfff5,#17301a);--rule:light-dark(#c5e2ae,#2c4b27);--a:light-dark(#2b8a1f,#71d65c);--b:light-dark(#e0306f,#ff7ba9);--hi:light-dark(#ffe14a,#f4d43a)}
+:root[data-skin=sunset]{--bg:light-dark(#ffe2c4,#2a1206);--ink:light-dark(#2c1206,#ffeedd);--soft:light-dark(#83522f,#dcaa85);--paper:light-dark(#fffaf3,#3b1d0e);--rule:light-dark(#f6cfa8,#5a2f15);--a:light-dark(#f04a12,#ff7a45);--b:light-dark(#0c7fd6,#5cb6ff);--hi:light-dark(#ffd23c,#ffcf3a)}
+:root[data-skin=midnight]{--bg:light-dark(#d9e3ff,#0a1030);--ink:light-dark(#0c1438,#e7ecff);--soft:light-dark(#46508a,#a8b3e6);--paper:light-dark(#fbfcff,#141c45);--rule:light-dark(#c5d1f7,#28346e);--a:light-dark(#3150f0,#7d93ff);--b:light-dark(#e6377f,#ff6fa8);--hi:light-dark(#7cf0d2,#5fe3c3)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:16px;padding-bottom:10px;max-width:1280px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo{width:44px;height:44px;flex:none}
+.brand h1{font:800 26px/1 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.stats{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.lvl{display:grid;gap:4px;width:min(260px,60vw)}
+.lvl .ln{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.lvl b{font-family:Unbounded,sans-serif;font-weight:600;font-size:13px}
+.xp{height:12px;border-radius:99px;background:var(--paper);border:2px solid var(--ink);overflow:hidden}
+.xp i{display:block;height:100%;background:var(--a);border-right:2px solid var(--ink);transition:width .5s}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--paper);border:2px solid var(--ink);font-weight:700;white-space:nowrap;font-size:15px}
+.chip svg{width:18px;height:18px}
+.ring{width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p,0)*1turn),var(--rule) 0);display:grid;place-items:center}
+.ring::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--paper)}
+.snd{min-height:40px}
+</style>
+<header class="top band">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="12" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/><path d="M9 37 39 11" stroke="var(--a)" stroke-width="4.5" stroke-linecap="round"/><path d="M9 15 39 33" stroke="var(--b)" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="24" r="4.6" fill="var(--hi)" stroke="var(--ink)" stroke-width="2"/></svg>
+    <h1>Intersect</h1>
+  </div>
+  <div class="stats">
+    <div class="lvl"><div class="ln"><b id="lv">Level 1</b><span id="tt">Line rookie</span></div><div class="xp"><i id="xpf" style="width:0"></i></div><div class="ln"><span id="xpt">0 / 60 XP</span></div></div>
+    <span class="chip" title="Days in a row with at least 3 solves"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.8"/><path d="M3 10h18" stroke="var(--ink)" stroke-width="1.8"/><path d="M8 3v4M16 3v4" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/><path d="m8.5 15 2.5 2.5 4.5-5" stroke="var(--a)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span id="dst">0</span>-day streak</span></span>
+    <span class="chip" title="Right answers in a row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/></svg><span><span id="stk">0</span> in a row</span></span>
+    <span class="chip" title="Daily goal: 8 solves"><span class="ring" id="ring"></span><span><span id="tdy">0/8</span> today</span></span>
+    <button class="chip snd" id="btb" aria-expanded="false" aria-controls="bp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="var(--a)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="17.5" cy="16" r="3" fill="var(--b)" stroke="var(--ink)" stroke-width="1.6"/></svg><span id="btt">Study beats</span></button>
+    <button class="chip snd" id="snd" data-act="mute" aria-pressed="true">Sound on</button>
+  </div>
+</header>
+
+<style>
+.tabs{display:flex;gap:10px;overflow-x:auto;padding-top:6px;padding-bottom:14px;max-width:1280px;margin:0 auto;scrollbar-width:none}
+.tab{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border-radius:14px;border:2.5px solid var(--ink);background:var(--paper);font-weight:700;font-size:15px;box-shadow:3px 3px 0 var(--ink);transition:transform .12s}
+.tab:nth-child(odd){transform:rotate(-1deg)}.tab:nth-child(even){transform:rotate(1deg)}
+.tab svg{width:20px;height:20px}
+.tab[aria-selected=true]{background:var(--a);color:#fff;transform:rotate(0) translateY(-2px)}
+.tab:hover{transform:translateY(-2px)}
+</style>
+<nav class="tabs band" role="tablist" aria-label="Game modes">
+  <button class="tab" role="tab" data-act="tab" data-w="story" aria-selected="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v9H9l-4 3v-3H3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>Story</button>
+  <button class="tab" role="tab" data-act="tab" data-w="graph" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16 18 4M2 5l16 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Graph it</button>
+  <button class="tab" role="tab" data-act="tab" data-w="swap" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Swap</button>
+  <button class="tab" role="tab" data-act="tab" data-w="cancel" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M5 4l10 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>Cancel</button>
+  <button class="tab" role="tab" data-act="tab" data-w="spot" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Spot the slip</button>
+  <button class="tab" role="tab" data-act="tab" data-w="light" aria-selected="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 1 4 11h5l-1 8 7-10h-5z" fill="currentColor"/></svg>Lightning</button>
+</nav>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;max-width:1280px;margin:0 auto;padding-bottom:40px;align-items:start}
+@media(max-width:940px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;padding:22px clamp(14px,2.4vw,26px);box-shadow:6px 6px 0 var(--ink)}
+.stage::before{content:"";position:absolute;top:-14px;left:28px;width:110px;height:26px;background:color-mix(in srgb,var(--hi) 75%,transparent);transform:rotate(-4deg);border-radius:3px}
+.stage::after{content:"";position:absolute;top:-12px;right:36px;width:80px;height:24px;background:color-mix(in srgb,var(--b) 35%,transparent);transform:rotate(5deg);border-radius:3px}
+.stage.shk{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.sys{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.sys div{display:flex;align-items:center;gap:10px;font-weight:700;font-size:clamp(18px,2.3vw,22px);padding:8px 16px 8px 8px;border-radius:14px;background:color-mix(in srgb,var(--bg) 60%,var(--paper));white-space:nowrap}
+.sys i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--a);font-size:16px;flex:none}
+.sys div+div i{background:var(--b)}
+.sys.sm div{font-size:18px}
+.duo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+.pad{border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--paper)}
+.board{display:block;width:100%;aspect-ratio:1;touch-action:manipulation}
+.board.aim{cursor:crosshair}
+.gl{stroke:var(--rule);stroke-width:1}.ax{stroke:var(--ink);stroke-width:1.6}
+.tk{font:600 10px "DM Sans",sans-serif;fill:var(--soft);text-anchor:middle}
+.l1,.l2{stroke-width:3.6;stroke-linecap:round}.l1{stroke:var(--a)}.l2{stroke:var(--b)}.pv{opacity:.75}
+.d1{fill:var(--a)}.d2{fill:var(--b)}
+.hit{fill:var(--hi);stroke:var(--ink);stroke-width:2.5}
+.miss{fill:none;stroke:var(--bad);stroke-width:2.5}
+.hl{font:800 13px "DM Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.nb{min-height:340px;padding:18px 18px 18px 54px;position:relative;background:repeating-linear-gradient(var(--paper) 0 37px,var(--rule) 37px 39px);background-position:0 12px}
+.nb::before{content:"";position:absolute;left:38px;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--a) 55%,transparent)}
+.hw{font:26px/39px "Patrick Hand",cursive;margin:0;overflow-wrap:anywhere}
+.hw.ghost{color:var(--soft)}
+.who{font:20px/39px "Patrick Hand",cursive;margin:0;color:var(--soft)}
+.ctl{display:grid;gap:14px;align-content:start}
+.task{font-weight:700;font-size:19px;line-height:1.35}
+.task b{white-space:nowrap}
+.pg{display:block;font-size:13px;font-weight:700;color:var(--soft);margin-bottom:2px}
+.opts{display:grid;gap:10px}
+.opt{min-height:52px;padding:10px 16px;border-radius:14px;border:2.5px solid var(--ink);background:var(--paper);font-weight:700;font-size:18px;text-align:left;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.opt:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.opt:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.opt.no{color:var(--bad);text-decoration:line-through;border-color:var(--bad);box-shadow:none;opacity:.7}
+.opt.yes{background:var(--hi)}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row .opt{flex:1 1 180px}
+.go{min-height:52px;padding:12px 22px;border-radius:99px;border:2.5px solid var(--ink);background:var(--a);color:#fff;font:600 15px Unbounded,sans-serif;box-shadow:3px 3px 0 var(--ink);justify-self:start}
+.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.ghostbtn{min-height:44px;padding:8px 14px;border-radius:12px;border:2px dashed var(--soft);background:none;font-weight:700;font-size:15px;color:var(--soft)}
+.coach{min-height:54px;padding:12px 16px;border-radius:16px 16px 16px 4px;background:color-mix(in srgb,var(--hi) 30%,var(--paper));font-size:16px;line-height:1.45}
+.coach:empty{display:none}
+.coach.bad{background:color-mix(in srgb,var(--bad) 14%,var(--paper))}
+.coach.ok{background:color-mix(in srgb,var(--ok) 16%,var(--paper))}
+.steppers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stp{display:grid;gap:6px;justify-items:center;padding:10px 6px;border-radius:14px;background:color-mix(in srgb,var(--bg) 55%,var(--paper))}
+.stp span{font-size:13px;font-weight:700;color:var(--soft)}
+.stp div{display:flex;align-items:center;gap:6px}
+.stp b,.mul b{min-width:2.2em;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.stp button,.mul button{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font-size:22px;font-weight:700;line-height:1}
+.readout{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:17px}
+.readout span{color:var(--soft);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.el{padding-left:18px;padding-right:18px}.el::before{display:none}
+.er{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:2px dashed var(--rule)}
+.en{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;white-space:nowrap}
+.en i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--a);font-size:14px}
+.er+.er .en i{background:var(--b)}
+.mul{display:flex;align-items:center;gap:4px}
+.mx{font-size:18px}
+.sc{grid-column:1/-1;font:24px/1.3 "Patrick Hand",cursive;color:var(--soft)}
+.sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin-top:10px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--hi) 45%,var(--paper));font:28px/1.2 "Patrick Hand",cursive}
+.sum span{font:700 13px "DM Sans",sans-serif;color:var(--soft)}
+.sum.dim{background:color-mix(in srgb,var(--rule) 45%,var(--paper))}
+.wl{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:0 6px;margin-left:-6px;font:26px/39px "Patrick Hand",cursive}
+.wl span{font:700 13px "DM Sans",sans-serif;color:var(--soft);width:1.6em}
+.wl:hover:not(:disabled){background:color-mix(in srgb,var(--hi) 35%,transparent)}
+.wl.fine{color:var(--ok)}
+.wl.oops{color:var(--bad);text-decoration:line-through wavy;text-decoration-thickness:1.5px}
+.wl em{font:600 16px/1.3 "DM Sans",sans-serif;font-style:normal;color:var(--ok);text-decoration:none;display:block;width:100%;padding:0 0 8px 2.2em}
+.eps{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:10px;scrollbar-width:none}
+.epc{flex:none;display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 12px 6px 6px;border-radius:99px;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:14px}
+.epc b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--rule);font-size:13px}
+.epc.on{background:var(--ink);color:var(--paper)}.epc.on b{background:var(--a);color:#fff}
+.epc:disabled{opacity:.45;cursor:not-allowed}
+.phone{--tbg:light-dark(#f2f2f7,#000);--jin:light-dark(#ffd6e6,#4d1c31);--pin:light-dark(#fff,#2c2c2e);--me:#1b84ff;--meta:light-dark(#8e8e93,#98989f);max-width:560px;margin:0 auto;border:2.5px solid var(--ink);border-radius:34px;overflow:hidden;background:var(--tbg);color:light-dark(#000,#fff);font-family:-apple-system,"SF Pro Text","DM Sans",system-ui,sans-serif}
+.phd{display:grid;justify-items:center;gap:3px;padding:12px 16px 10px;background:light-dark(rgba(249,249,251,.96),rgba(28,28,30,.96));border-bottom:1px solid light-dark(#d8d8dc,#38383a)}
+.phd b{font:600 13px -apple-system,"DM Sans",sans-serif}.phd span{font-size:12px;color:var(--meta)}
+.avs{display:flex}.avs i,.brow>i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:13px;flex:none}
+.avs i{width:38px;height:38px;font-size:15px;border:2px solid var(--tbg)}.avs i+i{margin-left:-12px}
+.thread{height:min(480px,58vh);overflow-y:auto;padding:12px 12px 16px;display:flex;flex-direction:column;gap:3px}
+.stamp{align-self:center;font-size:12px;color:var(--meta);margin:2px 0 8px}.stamp b{font-weight:600}
+.brow{display:flex;align-items:flex-end;gap:7px;max-width:82%}
+.brow>i.sp{visibility:hidden}
+.gap{margin-top:9px}
+.bw{display:grid;gap:2px;min-width:0}
+.nm{font-size:12px;color:var(--meta);margin-left:13px}
+.bub{position:relative;padding:8px 13px;border-radius:19px;font-size:16px;line-height:1.35;overflow-wrap:anywhere;width:fit-content;max-width:100%}
+.them{color:light-dark(#000,#fff)}.jade .them{background:var(--jin)}.priya .them{background:var(--pin)}
+.me{align-self:flex-end;max-width:78%;background:var(--me);color:#fff}
+.me.x{background:light-dark(#ffd3d0,#5a1d1a);color:light-dark(#c4161c,#ff8a80);text-decoration:line-through}
+.bub.tail::before{content:"";position:absolute;bottom:0;width:20px;height:20px;background:inherit}
+.bub.tail::after{content:"";position:absolute;bottom:0;width:10px;height:20px;background:var(--tbg)}
+.them.tail::before{left:-7px;border-bottom-right-radius:15px}.them.tail::after{left:-10px;border-bottom-right-radius:10px}
+.me.tail::before{right:-7px;border-bottom-left-radius:15px}.me.tail::after{right:-10px;border-bottom-left-radius:10px}
+.nd{align-self:flex-end;font-size:11px;font-weight:600;color:#ff3b30;margin:1px 4px 4px 0}
+.dots3{display:flex;gap:4px;padding:12px 14px;background:var(--pin)}.jade .dots3{background:var(--jin)}.dots3 b{width:8px;height:8px;border-radius:50%;background:var(--meta);animation:bl 1s infinite}
+.dots3 b:nth-child(2){animation-delay:.15s}.dots3 b:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.3;transform:translateY(-3px)}}
+.qcard{align-self:center;width:min(100%,420px);margin:12px 0 8px;padding:10px 14px;border-radius:14px;background:light-dark(#fff,#1c1c1e);border:1.5px solid var(--a);font-weight:600;font-size:16px;text-align:center;color:light-dark(#000,#fff)}
+.qcard span{display:block;font-size:11px;font-weight:700;color:var(--a);margin-bottom:2px;letter-spacing:.02em}
+.cbub{width:min(100%,400px);padding:8px;border-radius:18px;background:var(--pin)}
+.cbub p{margin:6px 4px 2px;font-size:13px;color:var(--meta)}
+.sch{display:block;width:100%;border-radius:12px;background:var(--paper)}
+.l3{stroke:var(--ink);stroke-width:3.6;stroke-linecap:round}
+.cl{font:800 12px "DM Sans",sans-serif;paint-order:stroke;stroke:var(--paper);stroke-width:3.5px}.l1t{fill:var(--a)}.l2t{fill:var(--b)}.l3t{fill:var(--ink)}
+.tri{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:3 3}
+.phone .dock{background:light-dark(#f9f9fb,#1c1c1e);border-top:1px solid light-dark(#d8d8dc,#38383a)}
+.phone .dl{color:var(--meta)}
+.phone .rep{border:0;background:light-dark(#fff,#2c2c2e);color:var(--me);font-family:inherit;font-weight:600;border-radius:20px;box-shadow:0 0 0 1px light-dark(#d8d8dc,#3a3a3c)}
+.phone .rep.no{color:#ff3b30;box-shadow:0 0 0 1px #ff3b30}
+.phone .fin{color:light-dark(#000,#fff)}
+.dock{display:grid;gap:8px;padding:12px 14px 14px;background:var(--paper);border-top:2px solid var(--rule)}
+.dl{margin:0;font-size:13px;font-weight:700;color:var(--soft)}
+.rep{min-height:48px;padding:10px 16px;border-radius:22px;border:2px solid var(--b);background:var(--paper);color:var(--ink);font-weight:700;font-size:16px;text-align:left}
+.rep:hover:not(:disabled){background:color-mix(in srgb,var(--b) 12%,var(--paper))}
+.rep.no{border-color:var(--bad);color:var(--bad);text-decoration:line-through;opacity:.65}
+.fin{font:600 16px Unbounded,sans-serif}
+.smh{border-style:solid;border-color:var(--a);color:var(--a)}
+.walk{margin:0;padding-left:1.4em;display:grid;gap:14px}
+.walk li{padding-left:4px}
+.walk b{display:block;font-size:19px;line-height:1.35}
+.walk span{display:block;font-size:16px;color:var(--soft);margin-top:2px}
+.lz{display:grid;gap:14px;justify-items:start;max-width:640px}
+.lz h2{font:800 clamp(28px,4vw,40px)/1.05 Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
+.lz p{margin:0;font-size:17px}
+.lz.on{max-width:none;justify-items:stretch}
+.tbar{height:16px;border-radius:99px;border:2.5px solid var(--ink);overflow:hidden;background:var(--paper)}
+.tbar i{display:block;height:100%;background:var(--a)}
+.lstat{display:flex;justify-content:space-between;gap:10px;font-size:18px}
+.cmb{font-weight:800;padding:2px 12px;border-radius:99px;background:var(--hi);color:#1a1a0a}
+.lp{font:700 clamp(22px,3vw,28px)/1.25 "DM Sans",sans-serif}
+.res{font-size:18px;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--hi) 35%,var(--paper))}
+</style>
+<main class="main band">
+  <section class="stage" id="stage" aria-live="polite"></section>
+
+<style>
+.side{display:grid;gap:18px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:18px;padding:16px 18px}
+.card h2{font:600 16px/1.2 Unbounded,sans-serif;margin:0 0 10px}
+.traps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.tn summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:32px}
+.tn summary::-webkit-details-marker{display:none}
+.tn summary h2{margin:0 auto 0 0}
+.tn summary span{font-size:13px;font-weight:700;color:var(--bad);white-space:nowrap}
+.tn summary i{width:12px;height:12px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg);margin:-4px 4px 0;transition:transform .2s}
+.tn[open] summary i{transform:rotate(-135deg);margin-top:4px}
+.tn summary:focus-visible{outline:3px solid var(--b);outline-offset:4px;border-radius:6px}
+.traps li{padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.4}
+.traps b{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.traps em{font-style:normal;font-weight:700;color:var(--bad);white-space:nowrap}
+.traps li.flash{background:color-mix(in srgb,var(--bad) 14%,var(--paper));outline:2px solid var(--bad)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;font-weight:700;color:var(--soft)}
+.week i{display:block;aspect-ratio:1;border-radius:50%;border:2.5px solid var(--rule);margin-bottom:4px}
+.week .on i{background:var(--a);border-color:var(--ink)}
+.week .fz i{background:repeating-linear-gradient(45deg,var(--b) 0 3px,var(--paper) 3px 6px);border-color:var(--b)}
+.week .td i{border-color:var(--ink);border-style:dashed}
+.week .td.on i{border-style:solid}
+.wk{margin:10px 0 0;font-size:14px;line-height:1.4}
+.stks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sticker{display:grid;place-items:center;text-align:center;aspect-ratio:1;border-radius:50%;padding:8px;font:700 12px/1.2 "DM Sans",sans-serif;border:2.5px solid var(--ink);background:var(--hi);color:#18200a;box-shadow:2px 2px 0 var(--ink)}
+.sticker:nth-child(3n+2){background:var(--a);color:#fff;transform:rotate(6deg)}
+.sticker:nth-child(3n){background:var(--b);color:#fff;transform:rotate(-5deg)}
+.sticker.lock{background:none;color:var(--soft);border-style:dashed;box-shadow:none;transform:none}
+.skins{display:flex;flex-wrap:wrap;gap:8px}
+.sk{min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.sk i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}
+.sk[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.sk:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+</style>
+  <aside class="side">
+    <details class="card tn" id="tn"><summary><h2>Trap notes</h2><span id="tnc"></span><i aria-hidden="true"></i></summary><ul class="traps" id="traps"></ul></details>
+    <div class="card"><h2>This week</h2><div class="week" id="week"></div><p class="wk" id="wkt"></p></div>
+    <div class="card"><h2>Stickers</h2><div class="stks" id="stks"></div></div>
+    <div class="card"><h2>Themes</h2><div class="skins" id="skins"></div><p class="note">Level up to unlock more. Progress saves in this browser.</p></div>
+  </aside>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(calc(100% + 40px));visibility:hidden;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:99px;font-weight:700;transition:transform .3s;z-index:20;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
+.pop{position:fixed;font:800 18px Unbounded,sans-serif;color:var(--a);pointer-events:none;z-index:21;animation:up 1s forwards;-webkit-text-stroke:1px var(--paper)}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:19;width:100%;height:100%}
+</style>
+<style>
+.askb{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:8px;min-height:54px;padding:10px 18px 10px 12px;border-radius:99px;border:2.5px solid var(--ink);background:var(--b);color:#fff;font:600 15px Unbounded,sans-serif;box-shadow:4px 4px 0 var(--ink)}
+.askb svg{width:28px;height:28px}
+.askb[hidden]{display:none}
+.chat{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:18;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+.chat[hidden]{display:none}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;background:var(--b);color:#fff}
+.ch h2{font:600 16px Unbounded,sans-serif;margin:0;margin-right:auto}
+.ch button{width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:none;color:#fff;font-size:20px;line-height:1}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:color-mix(in srgb,var(--b) 12%,var(--paper));border-bottom-left-radius:4px}
+.msg.me{align-self:flex-end;background:var(--a);color:#fff;border-bottom-right-radius:4px}
+.msg.wait{color:var(--soft)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:6px 12px;border-radius:99px;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:14px}
+.cf{display:flex;gap:8px;padding:10px 12px;border-top:2px solid var(--rule)}
+.cf input{flex:1;min-height:46px;padding:8px 14px;border-radius:14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:16px "DM Sans",sans-serif}
+.cf button{min-width:64px;min-height:46px;border-radius:14px;border:2px solid var(--ink);background:var(--a);color:#fff;font-weight:700}
+@media(max-width:600px){.chat{right:0;bottom:0;width:100vw;height:min(78vh,620px);border-radius:22px 22px 0 0;box-shadow:none;border-width:2.5px 0 0}}
+</style>
+<button class="askb" id="askb" aria-label="Ask the math coach"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-8l-6 5v-5a3 3 0 0 1-3-3z" fill="#fff" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><text x="14" y="15.5" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="800" font-size="11" fill="var(--b)">?</text></svg>Ask</button>
+<section class="chat" id="chat" hidden aria-label="Math coach">
+  <div class="ch"><h2>Math coach</h2><button id="chx" aria-label="Close coach">×</button></div>
+  <div class="msgs" id="msgs" aria-live="polite"><div class="msg bot">Hi! Ask me anything about this stuff, like "what is rise over run?" or "why do I flip the sign?" I can also give you a hint on the problem you're on.</div></div>
+  <div class="chips" id="chips"><button>What is rise/run?</button><button>What's a y-intercept?</button><button>Hint for this problem</button><button>Why does the sign flip?</button><button>When is there no solution?</button></div>
+  <form class="cf" id="cf"><input id="ci" autocomplete="off" maxlength="300" placeholder="Type a question…" aria-label="Your question"><button type="submit">Send</button></form>
+</section>
+<style>
+.learn{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.learn button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:99px;border:2px solid var(--ink);background:color-mix(in srgb,var(--hi) 55%,var(--paper));font-weight:700;font-size:15px}
+.learn button+button{background:color-mix(in srgb,var(--b) 16%,var(--paper))}
+.learn svg{width:18px;height:18px}
+.ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.ov[hidden]{display:none}
+.dlg{width:min(760px,100%);max-height:calc(100vh - 32px);overflow-y:auto;background:var(--paper);border:2.5px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink)}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 14px 0 20px}
+.dh h2{font:800 20px/1.1 Unbounded,sans-serif;margin:0 auto 0 0;letter-spacing:-.01em}
+.dtabs{display:flex;gap:6px;padding:12px 20px 0}
+.dtabs button{min-height:42px;padding:6px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:14px}
+.dtabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
+.dx{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font-size:22px;line-height:1}
+.db{padding:16px 20px 20px}
+.know{display:grid;gap:12px;font-size:17px;line-height:1.5}
+.know p{margin:0}
+.know .big{font-size:20px;font-weight:700;line-height:1.35}
+.know ol,.know ul{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.know code{font:inherit;font-weight:700;white-space:nowrap;background:color-mix(in srgb,var(--hi) 40%,transparent);padding:0 4px;border-radius:4px}
+.cheat{padding:12px 16px;border-radius:16px;border:2px dashed var(--ink);background:color-mix(in srgb,var(--a) 10%,var(--paper));font-weight:700}
+.cheat span{display:block;font:600 13px Unbounded,sans-serif;color:var(--a);margin-bottom:4px}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:640px){.demo{grid-template-columns:minmax(0,1fr)}}
+.demo .board{max-width:380px;margin:0 auto}
+.cap{font-size:clamp(18px,2.4vw,21px);font-weight:700;line-height:1.4;min-height:5.6em}
+.dctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.dctl button{min-height:44px;min-width:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700}
+.dctl .pl{background:var(--a);color:#fff}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--rule)}
+.dots i.on{background:var(--a)}
+.dnb{min-height:300px}
+.dnb .dsys{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.dnb .dsys span{font:700 16px/1.2 "DM Sans",sans-serif;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,var(--paper))}
+.dnb .dsys span.hi{outline:3px solid var(--a)}
+.dnb mark{background:color-mix(in srgb,var(--hi) 75%,transparent);color:inherit;border-radius:4px;padding:0 2px}
+.dnb .fine{color:var(--ok)}.dnb .oops{color:var(--bad)}
+.dnb .box{border:2.5px solid var(--ink);border-radius:8px;padding:0 8px}
+.nw{animation:fin .6s both}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:dr .8s forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.fd{animation:fo .5s both}
+@keyframes fo{from{opacity:0}}
+.arw{stroke:var(--ink);stroke-width:3.2;stroke-linecap:round;fill:none}
+.arw.draw{stroke-dasharray:1}
+.al{font:800 11px "DM Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3.5px}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mini{border:2px solid var(--rule);border-radius:14px;padding:6px;text-align:center;font-weight:700;font-size:14px;transition:opacity .3s}
+.mini.dim{opacity:.35}.mini.on{border-color:var(--a)}
+.mini svg{width:100%;display:block}
+</style>
+<div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlt">
+  <div class="dh"><h2 id="dlt">Learn</h2><button class="dx" data-act="lclose" aria-label="Close">×</button></div>
+  <div class="dtabs" role="tablist"><button role="tab" data-act="ltab" data-k="know" id="tk">What I need to know</button><button role="tab" data-act="ltab" data-k="demo" id="td">Watch tutorial</button></div>
+  <div class="db" id="db"></div>
+</div></div>
+<style>
+.bp{position:fixed;top:80px;right:max(16px,env(safe-area-inset-right,0px));z-index:25;width:min(320px,calc(100vw - 32px));display:grid;gap:12px;padding:16px;background:var(--paper);border:2.5px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink)}
+.bp[hidden]{display:none}
+.bp h2{font:600 16px Unbounded,sans-serif;margin:0}
+.bp p{margin:0;font-size:14px;color:var(--soft)}
+.moods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.moods button{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700;font-size:14px}
+.moods button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.bpr{display:flex;align-items:center;gap:12px}
+.bpr .go{flex:none;min-height:46px;padding:8px 18px}
+.bpr label{flex:1;display:grid;gap:2px;font-size:13px;font-weight:700;color:var(--soft)}
+.bpr input{width:100%;accent-color:var(--a);height:28px}
+.eq{display:flex;align-items:flex-end;gap:3px;height:18px}.eq b{width:4px;background:var(--a);border-radius:2px;height:30%}
+.playing .eq b{animation:eqa .8s infinite alternate}.playing .eq b:nth-child(2){animation-delay:.2s}.playing .eq b:nth-child(3){animation-delay:.4s}
+@keyframes eqa{to{height:100%}}
+</style>
+<div class="bp" id="bp" hidden role="dialog" aria-label="Study beats">
+  <div class="bpr"><h2>Study beats</h2><span class="eq" aria-hidden="true"><b></b><b></b><b></b></span></div>
+  <div class="moods" id="moods"><button data-m="lofi">Lo-fi</button><button data-m="dreamy">Dreamy</button><button data-m="bounce">Bounce</button></div>
+  <div class="bpr"><button class="go" id="bpp">Play</button><label>Volume<input type="range" id="bpv" min="0" max="100" value="50"></label></div>
+  <p>Original background music made right in this page. Want your own songs? Play them in your music app. They keep playing alongside the game.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const NZ=(a,b)=>{let v=0;while(!v)v=R(a,b);return v};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const M='−';
+function fr(v){if(Math.abs(v-Math.round(v))<1e-9){const n=Math.round(v);return (n<0?M:'')+Math.abs(n)}for(let d=2;d<=60;d++){const n=v*d;if(Math.abs(n-Math.round(n))<1e-7){const N=Math.round(n);return (N<0?M:'')+Math.abs(N)+'/'+d}}return (v<0?M:'')+Math.abs(Math.round(v*100)/100)}
+function lin(t){let s='';for(const [c,v] of t){if(!c)continue;const a=Math.abs(c);const body=(v&&Math.abs(a-1)<1e-9)?v:fr(a)+v;s+=s?(c<0?' − ':' + ')+body:(c<0?M:'')+body}return s||'0'}
+const eqs=(A,B,C)=>lin([[A,'x'],[B,'y']])+' = '+fr(C);
+const par=(m,s)=>(m<0?' − ':' + ')+(Math.abs(m)===1?'':Math.abs(m))+'('+s+')';
+const plug=(p,x,q)=>fr(p)+'('+fr(x)+')'+(q?(q<0?' − ':' + ')+fr(Math.abs(q)):'');
+
+/* ---------- saved progress ---------- */
+const KEY='intersect-v1';
+const DEF={xp:0,skin:'bubblegum',streak:0,bestStreak:0,best:0,badges:{},cnt:{solves:0,clean:0,spot:0},traps:{},day:'',today:0,mute:false,dayStreak:0,lastDay:'',freezes:0,days:[],frz:[],bestDay:0,story:0,trapOpen:false};
+let P=JSON.parse(JSON.stringify(DEF));
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)P=Object.assign({},P,s,{cnt:Object.assign({},DEF.cnt,s.cnt||{}),badges:s.badges||{},traps:s.traps||{}})}catch(e){}
+if(window.claude?.hot?.data?.xp!=null)P=Object.assign(P,window.claude.hot.data);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>P);
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dk(new Date());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayDiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+if(P.day!==today()){P.day=today();P.today=0}
+let bootMsg='';
+if(P.lastDay&&P.dayStreak){const gap=dayDiff(P.lastDay,today());if(gap===2&&P.freezes>0){P.freezes--;const y=new Date();y.setDate(y.getDate()-1);P.lastDay=dk(y);P.frz=[...P.frz,P.lastDay].slice(-30);bootMsg='A streak freeze saved your '+P.dayStreak+'-day streak!'}else if(gap>1){bootMsg=P.dayStreak>1?'Your '+P.dayStreak+'-day streak reset. Start a new one today!':'';P.dayStreak=0}}
+const GOAL=3;
+
+const LV=[0,60,150,280,450,660,920,1230,1600,2050,2600,3200];
+const TT=['Line rookie','Point finder','Slope reader','Swap starter','Cancel crew','Trap spotter','Systems pro','Intersection icon','Main character','Algebra legend','Final boss','Beyond final boss'];
+const lvl=xp=>{let l=0;while(l<LV.length-1&&xp>=LV[l+1])l++;return l};
+const SKINS=[['bubblegum','Bubblegum',0,'#f2186d'],['matcha','Matcha',2,'#2b8a1f'],['sunset','Sunset',4,'#f04a12'],['midnight','Midnight',6,'#3150f0']];
+const BD=[['first','First cross'],['clean5','5 clean solves'],['spot5','Sharp eye'],['para','Parallel pro'],['fast','Speed run 100+'],['fire','10 in a row'],['d3','3-day streak'],['d7','7-day streak'],['d14','2-week streak'],['d30','30-day streak'],['story','Season finale']];
+const TR={
+ sign:['Sign flip','Moving a term across the = flips its sign. +5 on one side becomes −5 on the other.'],
+ dist:['Distribute to everything','The number outside the parentheses multiplies EVERY term inside, signs too: −2(5 − 4x) = −10 + 8x.'],
+ div:['Finish the divide','67y = 0 means y = 0 ÷ 67, so y = 0. Always divide by the number stuck to the variable, keeping its sign.'],
+ back:['Back-substitute exactly','Once you know one variable, plug it into an original equation exactly as written, then solve for the other.'],
+ order:['x comes first','Points are written (x, y). Check the order before you box it.'],
+ opp:['Opposites cancel','To eliminate, make the coefficients opposites like 6x and −6x so they add to zero.']};
+
+/* ---------- feedback: sound, toast, confetti ---------- */
+let AC=null;
+function tone(f,d=.12,type='sine',w=0){if(P.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+w;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const sOk=()=>{tone(660);tone(990,.15,'sine',.07)},sBad=()=>tone(170,.22,'triangle'),sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,'sine',i*.09));
+let tq=[],tOn=0;
+function toast(m){tq.push(m);if(!tOn)nextToast()}
+function nextToast(){const t=$('#toast');if(!tq.length){tOn=0;return}tOn=1;t.textContent=tq.shift();t.classList.add('show');setTimeout(()=>{t.classList.remove('show');setTimeout(nextToast,320)},1900)}
+function pop(txt){const b=$('#xpf').getBoundingClientRect(),e=document.createElement('div');e.className='pop';e.textContent=txt;e.style.left=Math.max(8,b.left+b.width*.5)+'px';e.style.top=(b.bottom+4)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1000)}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
+function boom(n=70){if(RM)return;const r=devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;cx.setTransform(r,0,0,r,0,0);const cols=['#ff2a7a','#2457ff','#c4f03a','#ffb020','#17c3a0'];for(let i=0;i<n;i++)parts.push({x:innerWidth/2+R(-80,80),y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*13-4,r:Math.random()*6.28,c:pick(cols),l:90});if(!raf)raf=requestAnimationFrame(fly)}
+function fly(){cx.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.r+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-5,-3,10,6);cx.restore()}raf=parts.length?requestAnimationFrame(fly):0;if(!raf)cx.clearRect(0,0,innerWidth,innerHeight)}
+function shake(){const s=$('#stage');s.classList.remove('shk');void s.offsetWidth;s.classList.add('shk')}
+
+/* ---------- scoring ---------- */
+function gain(n){if(n<=0)return;const b=lvl(P.xp);P.xp+=n;save();renderTop();pop('+'+n+' XP');const a=lvl(P.xp);if(a>b){toast('Level up! You\'re now: '+TT[a]);boom(110);sWin();const sk=SKINS.find(s=>s[2]===a);if(sk)toast('New theme unlocked: '+sk[1]);renderSide()}}
+function right(n){P.streak++;if(P.streak>P.bestStreak)P.bestStreak=P.streak;if(P.streak>=10)badge('fire');sOk();gain(n)}
+function wrong(trap){P.streak=0;sBad();if(trap)P.traps[trap]=(P.traps[trap]||0)+1;save();renderTop();renderSide(trap)}
+function countDay(){const t=today();if(P.lastDay===t)return;const gap=P.lastDay?dayDiff(P.lastDay,t):99;P.dayStreak=gap===1?P.dayStreak+1:1;P.lastDay=t;P.days=[...P.days,t].slice(-60);if(P.dayStreak>P.bestDay)P.bestDay=P.dayStreak;const n=P.dayStreak;toast(n>1?'Day '+n+' streak! Keep it going.':'Today counts! Day 1 of your streak.');gain(10*Math.min(n,7));for(const [k,d] of [['d3',3],['d7',7],['d14',14],['d30',30]])if(n>=d)badge(k);if(n%7===0&&P.freezes<2){P.freezes++;toast('You earned a streak freeze. It saves your streak if you miss a day.')}}
+function solved(clean){P.cnt.solves++;P.today++;if(P.today===GOAL)countDay();if(P.today===8){toast('Daily goal smashed: 8 solves today! +25 XP');gain(25)}badge('first');if(clean){P.cnt.clean++;if(P.cnt.clean>=5)badge('clean5')}save();renderTop();boom(clean?70:35);sWin()}
+function badge(k){if(P.badges[k])return;P.badges[k]=1;save();toast('Sticker unlocked: '+BD.find(b=>b[0]===k)[1]);renderSide()}
+
+/* ---------- chrome ---------- */
+function renderTop(){const l=lvl(P.xp),lo=LV[l],hi=LV[l+1]||LV[l]+600;$('#lv').textContent='Level '+(l+1);$('#tt').textContent=TT[l];$('#xpf').style.width=Math.min(100,(P.xp-lo)/(hi-lo)*100)+'%';$('#xpt').textContent=(P.xp-lo)+' / '+(hi-lo)+' XP to next level';$('#stk').textContent=P.streak;$('#dst').textContent=P.dayStreak;$('#ring').style.setProperty('--p',Math.min(1,P.today/8));$('#tdy').textContent=Math.min(P.today,8)+'/8';$('#snd').textContent=P.mute?'Sound off':'Sound on';$('#snd').setAttribute('aria-pressed',String(!P.mute))}
+function renderWeek(){const t=today(),out=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dk(d);out.push(`<div class="${P.days.includes(k)?'on':P.frz.includes(k)?'fz':''}${k===t?' td':''}"><i></i>${'SMTWTFS'[d.getDay()]}</div>`)}$('#week').innerHTML=out.join('');
+ const left=Math.max(0,GOAL-P.today);$('#wkt').innerHTML=(P.lastDay===t?`<b>Today counts!</b> `:`<b>${left} more solve${left===1?'':'s'}</b> to keep your streak alive today. `)+`Best: ${P.bestDay} day${P.bestDay===1?'':'s'}.`+(P.freezes?` Streak freezes: ${P.freezes}.`:' Hit a 7-day streak to earn a streak freeze.')}
+function renderSide(flash){renderWeek();const hits=Object.values(P.traps).reduce((a,b)=>a+b,0);$('#tnc').textContent=hits?hits+' hit'+(hits===1?'':'s'):'';$('#tn').open=!!P.trapOpen;$('#traps').innerHTML=Object.keys(TR).map(k=>`<li class="${k===flash?'flash':''}"><b>${TR[k][0]}${P.traps[k]?`<em>hit ×${P.traps[k]}</em>`:''}</b>${TR[k][1]}</li>`).join('');
+ $('#stks').innerHTML=BD.map(([k,n])=>`<div class="sticker${P.badges[k]?'':' lock'}" title="${n}">${n}</div>`).join('');
+ const l=lvl(P.xp);$('#skins').innerHTML=SKINS.map(([k,n,u,c])=>`<button class="sk" data-act="skin" data-k="${k}" aria-pressed="${P.skin===k}" ${l<u?'disabled':''}><i style="background:${c}"></i>${l<u?n+' · Lvl '+(u+1):n}</button>`).join('')}
+function applySkin(){if(P.skin==='bubblegum')document.documentElement.removeAttribute('data-skin');else document.documentElement.setAttribute('data-skin',P.skin)}
+let C=['',''];
+const coach=()=>`<div class="coach ${C[1]}" id="coach">${C[0]}</div>`;
+function setCoach(t,k=''){C=[t,k];const el=$('#coach');if(el){el.className='coach '+k;el.textContent=t}}
+const learnBar=()=>(W==='light'&&Z&&Z.on)?'':`<div class="learn"><button data-act="learn" data-k="know"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h5a2 2 0 0 1 2 2v11a2 2 0 0 0-2-2H3zM17 4h-5a2 2 0 0 0-2 2v11a2 2 0 0 1 2-2h5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>What I need to know</button><button data-act="learn" data-k="demo"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 6.5v7l6-3.5z" fill="currentColor"/></svg>Watch tutorial</button></div>`;
+const stage=h=>{$('#stage').innerHTML=learnBar()+h};
+const HINT={story:'Turn the story into lines: what they START with is b, and how much it changes each time (each day, each drink, each 10 minutes) is the slope. The tie or break-even point is where the lines cross.',graph:'Turn each equation into y = mx + b. Start at b on the y-axis, then go up or down by the rise and right by the run. The point where the lines cross is the answer.',
+ swap:'Substitution: get one variable alone, plug that whole expression into the other equation in parentheses, solve, then plug back in to get the other variable.',
+ cancel:'Elimination: multiply so the x-numbers (or y-numbers) are opposites. Add the equations, that pair cancels, solve what is left, then plug back in.',
+ spot:'Compare each line with the one before it. Most slips are a sign, a missed term when distributing, or a divide that went wrong.'};
+const tools=w=>`<div class="tools">${helpBtn()}<button class="ghostbtn" data-act="hint" data-w="${w}">Hint</button><button class="ghostbtn" data-act="skip">New problem</button></div>`;
+
+/* ---------- Graph it ---------- */
+const U=18.75,X=x=>(x+8)*U,Y=y=>(8-y)*U;
+const SL=[[-3,1],[-2,1],[-1,1],[1,1],[2,1],[3,1],[1,2],[-1,2],[1,3],[-1,3],[2,3],[-2,3],[3,2],[-3,2],[-4,1],[4,1]];
+function mkLine(x0,y0,no){for(let t=0;t<500;t++){const [r,u]=pick(SL);if(no&&r*no.u===no.r*u)continue;if((r*x0)%u)continue;const b=y0-r*x0/u;if(b>=-6&&b<=6)return {r,u,b}}return no&&no.r===no.u?{r:-1,u:1,b:y0+x0}:{r:1,u:1,b:y0-x0}}
+function std(L,k){let A=-L.r*k,B=L.u*k,Cc=L.b*L.u*k;if(A<0){A=-A;B=-B;Cc=-Cc}return eqs(A,B,Cc)}
+const si=L=>'y = '+lin([[L.r/L.u,'x'],[L.b,'']]);
+let G;
+function newGraph(){const x0=R(-5,5),y0=R(-5,5),L1=mkLine(x0,y0),sp=Math.random()<.22?pick(['none','inf']):null;let L2;
+ if(sp==='none'){let b;do b=R(-6,6);while(b===L1.b);L2={r:L1.r,u:L1.u,b}}else if(sp==='inf')L2={...L1};else L2=mkLine(x0,y0,L1);
+ const s1=Math.random()<.65?si(L1):std(L1,1),s2=sp==='inf'?std(L2,pick([2,3,-2])):(Math.random()<.5?std(L2,1):si(L2));
+ G={x0,y0,L:[L1,L2],S:[s1,s2],sp,ph:0,bld:{r:1,u:1,b:0},slip:0,tap:null};C=['Build line ① first. Set the slope as rise over run, then where it crosses the y-axis.',''];renderGraph()}
+function board(){let s='';for(let i=-7;i<=7;i++)s+=`<line class="${i?'gl':'ax'}" x1="${X(i)}" y1="${Y(-7.6)}" x2="${X(i)}" y2="${Y(7.6)}"/><line class="${i?'gl':'ax'}" x1="${X(-7.6)}" y1="${Y(i)}" x2="${X(7.6)}" y2="${Y(i)}"/>`;
+ for(let i=-6;i<=6;i+=2)if(i)s+=`<text class="tk" x="${X(i)}" y="${Y(0)+13}">${fr(i)}</text><text class="tk" x="${X(0)-6}" y="${Y(i)+3.5}" style="text-anchor:end">${fr(i)}</text>`;
+ const ln=(L,c,d)=>{const m=L.r/L.u;return `<line class="${c}"${d?' stroke-dasharray="7 6"':''} x1="${X(-8)}" y1="${Y(-8*m+L.b)}" x2="${X(8)}" y2="${Y(8*m+L.b)}"/>`};
+ if(G.ph>=1)s+=ln(G.L[0],'l1');if(G.ph>=2)s+=ln(G.L[1],'l2');
+ if(G.ph<2){const B=G.bld;s+=ln(B,G.ph?'l2 pv':'l1 pv',1)+`<circle class="${G.ph?'d2':'d1'}" cx="${X(0)}" cy="${Y(B.b)}" r="5.5"/>`}
+ if(G.tap)s+=`<circle class="miss" cx="${X(G.tap[0])}" cy="${Y(G.tap[1])}" r="7"/>`;
+ if(G.ph===3&&!G.sp){const e=G.x0>2;s+=`<circle class="hit" cx="${X(G.x0)}" cy="${Y(G.y0)}" r="8"/><text class="hl" x="${X(G.x0)+(e?-13:13)}" y="${Y(G.y0)-11}" style="text-anchor:${e?'end':'start'}">(${fr(G.x0)}, ${fr(G.y0)})</text>`}
+ return `<svg class="board${G.ph===2?' aim':''}" viewBox="0 0 300 300" role="img" aria-label="Coordinate grid from −7 to 7">${s}</svg>`}
+const stp=(k,l,v)=>`<div class="stp"><span>${l}</span><div><button data-act="st" data-k="${k}" data-d="-1" aria-label="${l} down">−</button><b>${fr(v)}</b><button data-act="st" data-k="${k}" data-d="1" aria-label="${l} up">+</button></div></div>`;
+function renderGraph(){const B=G.bld,ph=G.ph;let c;
+ if(ph<2)c=`<div class="task"><span class="pg">Line ${ph+1} of 2</span>Build <b>${G.S[ph]}</b></div><div class="steppers">${stp('r','Rise',B.r)}${stp('u','Run',B.u)}${stp('b','y-intercept',B.b)}</div><div class="readout"><span>Your line</span><b>y = ${lin([[B.r/B.u,'x'],[B.b,'']])}</b></div><button class="go" data-act="gchk">Lock it in</button>`;
+ else if(ph===2)c=`<div class="task">Tap the grid where the lines cross, or call it:</div><div class="row"><button class="opt" data-act="gsp" data-v="none">Parallel: no solution</button><button class="opt" data-act="gsp" data-v="inf">Same line: infinitely many</button></div>`;
+ else c=`<div class="task">${G.sp==='none'?'No solution: the lines never meet.':G.sp==='inf'?'Infinitely many: it\'s the same line twice.':`Solution: (${fr(G.x0)}, ${fr(G.y0)})`}</div><button class="go" data-act="gnew">Next system</button>`;
+ stage(`<div class="sys"><div><i>①</i>${G.S[0]}</div><div><i>②</i>${G.S[1]}</div></div><div class="duo"><div class="pad">${board()}</div><div class="ctl">${c}${coach()}${ph<3?tools('graph'):''}</div></div>`)}
+function gCheck(){const L=G.L[G.ph],B=G.bld,sOK=B.r*L.u===L.r*B.u,bOK=B.b===L.b,isY=G.S[G.ph].startsWith('y');
+ if(sOK&&bOK){right(5);G.ph++;G.bld={r:1,u:1,b:0};C=[G.ph===1?'Nice. Now build line ②.':'Both lines are down. Where do they meet?','ok'];renderGraph();return}
+ G.slip=1;let t,tr=null;
+ if(!sOK&&B.r*L.u===-L.r*B.u){tr='sign';t='The slope has the wrong sign. If you moved the x-term across the =, its sign flips.'}
+ else if(!sOK){if(!isY)tr='sign';t=isY?'Check the slope: it\'s the number stuck to x, written as rise over run.':'Get it into y = mx + b first: move the x-term across (flip its sign), then divide EVERY term by the number in front of y.'}
+ else if(B.b===-L.b){tr='sign';t='Slope is right! The y-intercept has the wrong sign though.'}
+ else t='Slope is right. Now check where the line crosses the y-axis (that\'s b).';
+ wrong(tr);setCoach(t,'bad');shake()}
+function gTap(e,sv){const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(sv.getScreenCTM().inverse()),gx=Math.round(p.x/U-8),gy=Math.round(8-p.y/U);
+ if(Math.abs(gx)>7||Math.abs(gy)>7)return;
+ if(G.sp){G.tap=[gx,gy];G.slip=1;wrong(null);C=[G.sp==='none'?'Look again: same slope, different starting points. Do they ever meet?':'Look again: both equations draw the exact same line.','bad'];renderGraph();return}
+ if(gx===G.x0&&gy===G.y0){G.ph=3;G.tap=null;right(10);solved(!G.slip);C=[`(${fr(gx)}, ${fr(gy)}) makes both equations true. That's the solution.`,'ok']}
+ else{G.slip=1;G.tap=[gx,gy];wrong(null);C=[`(${fr(gx)}, ${fr(gy)}) isn't on both lines. Find the exact crossing point.`,'bad'];shake()}
+ renderGraph()}
+
+/* ---------- Swap (substitution) ---------- */
+let S;
+function mkOpts(st){const o=[{t:st.r,ok:1}],seen=new Set([st.r]);for(const [t,tr,msg] of st.w)if(!seen.has(t)){seen.add(t);o.push({t,tr,msg})}return shuf(o)}
+function newSwap(){let x0,y0,p,q,a,b,k;do{x0=NZ(-6,6);y0=NZ(-6,6);p=NZ(-4,4);q=y0-p*x0;a=NZ(-5,5);b=NZ(-5,5);k=a+b*p}while(!q||Math.abs(q)>12||Math.abs(b)<2||!k||Math.abs(k)>16);
+ const c=a*x0+b*y0,iso=Math.random()<.45,inner=lin([[p,'x'],[q,'']]),e1='y = '+inner,raised=c<0&&Math.random()<.3,st=[];
+ if(iso)st.push({q:'Get y by itself in ①',r:e1,w:[['y = '+lin([[-p,'x'],[q,'']]),'sign'],['y = '+lin([[p,'x'],[-q,'']]),'sign']]});
+ st.push({q:'Plug ① into ②: replace y with what it equals',r:lin([[a,'x']])+par(b,inner)+' = '+fr(c),w:[[(a<0?M:'')+(Math.abs(a)===1?'':Math.abs(a))+'('+inner+')'+(b<0?' − ':' + ')+Math.abs(b)+'y = '+fr(c),null,'Replace y, not x. Find y in ② and swap in what ① says it equals.'],[lin([[a,'x']])+par(b,lin([[p,'x'],[-q,'']]))+' = '+fr(c),null,'Copy the expression exactly, signs and all.']]});
+ st.push({q:'Distribute',r:lin([[a,'x'],[b*p,'x'],[b*q,'']])+' = '+fr(c),w:[[lin([[a,'x'],[b*p,'x'],[-b*q,'']])+' = '+fr(c),'dist'],[lin([[a,'x'],[b*p,'x'],[q,'']])+' = '+fr(c),'dist'],[lin([[a,'x'],[p,'x'],[b*q,'']])+' = '+fr(c),'dist']]});
+ st.push({q:'Combine the x-terms and move the number across',r:lin([[k,'x']])+' = '+fr(c-b*q),w:[[lin([[k,'x']])+' = '+fr(c+b*q),'sign'],[lin([[a-b*p,'x']])+' = '+fr(c-b*q),null,`Combine like terms with their signs: ${fr(a)}x and ${fr(b*p)}x make ${fr(k)}x.`]]});
+ st.push({q:'Solve for x',r:'x = '+fr(x0),w:[['x = '+fr(-x0),'div',`Divide by ${fr(k)}, keeping its sign.`],['x = '+fr(c-b*q-k),'div','Undo multiplying by dividing, not subtracting.']]});
+ st.push({q:'Plug x back into ① to find y',r:'y = '+plug(p,x0,q)+' = '+fr(y0),w:[['y = '+plug(p,x0,-q)+' = '+fr(p*x0-q),'back'],['y = '+plug(p,x0,q)+' = '+fr(-y0),'sign',`Multiply carefully: ${fr(p)} × ${fr(x0)} = ${fr(p*x0)}.`]]});
+ st.push({q:'Box your answer',r:`(${fr(x0)}, ${fr(y0)})`,w:[[`(${fr(y0)}, ${fr(x0)})`,'order'],[`(${fr(x0)}, ${fr(-y0)})`,'sign','Use the y you just found.']]});
+ const why=[...(iso?['Move the x-term across the = and flip its sign so y is alone.']:[]),'Replace y in ② with what ① says y equals. Keep the parentheses!',`Multiply ${fr(b)} by EVERY term inside the parentheses, signs included.`,`Combine ${fr(a)}x and ${fr(b*p)}x, then move ${fr(b*q)} across the = by doing the opposite.`,`Divide both sides by ${fr(k)}.`,'Plug x back into ① to get y.','Write the answer as (x, y).'];st.forEach((s,i)=>{s.why=why[i]});
+ S={e1:iso?lin([[-p,'x'],[1,'y']])+' = '+fr(q):e1,e2:raised?eqs(a,b,c).replace(/= −/,'= ⁻'):eqs(a,b,c),st,i:0,done:[],slip:0,dis:new Set()};S.opts=mkOpts(st[0]);
+ C=[raised?'Heads up: ⁻'+fr(-c)+' is just '+fr(c)+' written with a raised minus, like on your worksheets.':'Pick the correct next line. Wrong picks show you the trap.',''];renderSwap()}
+function renderSwap(){const s=S,n=s.st.length,st=s.st[s.i];
+ const c=s.i>=n?`<div class="task">Solved: ${s.st[n-1].r}</div><button class="go" data-act="snew">Next system</button>`:`<div class="task"><span class="pg">Step ${s.i+1} of ${n}</span>${st.q}</div><div class="opts">${s.opts.map((o,i)=>`<button class="opt${s.dis.has(i)?' no':''}" data-act="sopt" data-i="${i}"${s.dis.has(i)?' disabled':''}>${o.t}</button>`).join('')}</div>`;
+ stage(`<div class="sys"><div><i>①</i>${s.e1}</div><div><i>②</i>${s.e2}</div></div><div class="duo"><div class="pad nb">${s.done.map(l=>`<p class="hw">${l}</p>`).join('')}${s.i<n?'<p class="hw ghost">?</p>':''}</div><div class="ctl">${c}${coach()}${s.i<n?tools('swap'):''}</div></div>`)}
+function sPick(i){const o=S.opts[i];
+ if(o.ok){S.done.push(o.t);S.i++;right(4);if(S.i>=S.st.length){gain(S.slip?6:20);solved(!S.slip);C=[S.slip?'Solved! Run another to get a clean one.':'Clean solve, zero slips. Bonus XP.','ok']}else{S.opts=mkOpts(S.st[S.i]);S.dis=new Set();C=['Yes. Next step.','ok']}}
+ else{S.dis.add(i);S.slip=1;wrong(o.tr);C=[o.msg||(o.tr?TR[o.tr][1]:'Not quite.'),'bad'];shake()}
+ renderSwap()}
+
+/* ---------- Cancel (elimination) ---------- */
+let E;
+function nOpts(v,ws,pre){const o=[{t:pre+fr(v),ok:1}],seen=new Set([fr(v)]);for(const [w,tr,msg] of ws){const s=fr(w);if(!seen.has(s)){seen.add(s);o.push({t:pre+s,tr,msg})}}let d=1;while(o.length<3){const s=fr(v+d);if(!seen.has(s)){seen.add(s);o.push({t:pre+s,msg:'Close. Recheck your arithmetic.'})}d=d>0?-d:-d+1}return shuf(o)}
+function newCancel(){let x0=R(-6,6),y0=R(-6,6),a1,b1,a2,b2,c1,c2;const sp=Math.random()<.16?pick(['inf','none']):null;
+ if(sp){a1=NZ(-5,5);b1=NZ(-5,5);c1=a1*x0+b1*y0;const k=pick([-3,-2,2,3]);a2=a1*k;b2=b1*k;c2=c1*k+(sp==='none'?pick([-5,-3,4,6]):0)}
+ else{const kind=pick(['easy','one','one','two']);
+  do{if(kind==='easy'){a1=NZ(-6,6);a2=-a1;b1=NZ(-6,6);b2=NZ(-6,6)}else if(kind==='one'){a1=NZ(-4,4);a2=-a1*pick([2,3,-2,-3]);b1=NZ(-6,6);b2=NZ(-6,6)}else{a1=NZ(-7,7);a2=NZ(-7,7);b1=NZ(-7,7);b2=NZ(-7,7)}}
+  while(a1*b2-a2*b1===0||(kind==='two'&&(Math.abs(a1)===Math.abs(a2)||Math.abs(b1)===Math.abs(b2))));
+  if(Math.random()<.5){[a1,b1]=[b1,a1];[a2,b2]=[b2,a2];[x0,y0]=[y0,x0]}
+  if(Math.random()<.5){[a1,a2]=[a2,a1];[b1,b2]=[b2,b1]}
+  c1=a1*x0+b1*y0;c2=a2*x0+b2*y0}
+ E={a1,b1,c1,a2,b2,c2,x0,y0,sp,m1:1,m2:1,ph:0,slip:0,dis:new Set(),work:[],opts:[]};C=['Use the − and + buttons to multiply each equation. Goal: make the x-numbers or y-numbers opposites.',''];renderCancel()}
+function renderCancel(){const e=E,A=e.m1*e.a1+e.m2*e.a2,B=e.m1*e.b1+e.m2*e.b2,Cc=e.m1*e.c1+e.m2*e.c2;
+ const row=(n,a,b,c,m)=>`<div class="er"><span class="en"><i>${n?'②':'①'}</i>${eqs(a,b,c)}</span>${e.ph===0?`<div class="mul"><button data-act="mm" data-k="${n}" data-d="-1" aria-label="Multiplier ${n+1} down">−</button><b>×${fr(m)}</b><button data-act="mm" data-k="${n}" data-d="1" aria-label="Multiplier ${n+1} up">+</button></div>`:`<b class="mx">×${fr(m)}</b>`}<span class="sc">${eqs(a*m,b*m,c*m)}</span></div>`;
+ const sum=(!A&&!B)?'0 = '+fr(Cc):lin([[A,'x'],[B,'y']])+' = '+fr(Cc);
+ let c;
+ if(e.ph===0)c=`<div class="task">Pick multipliers so x or y cancels, then add.</div><button class="go" data-act="eadd">Add the equations</button>`;
+ else if(e.ph===3)c=`<div class="task">${e.doneT}</div><button class="go" data-act="enew">Next system</button>`;
+ else c=`<div class="task">${e.q}</div><div class="opts">${e.opts.map((o,i)=>`<button class="opt${e.dis.has(i)?' no':''}" data-act="eopt" data-i="${i}"${e.dis.has(i)?' disabled':''}>${o.t}</button>`).join('')}</div>`;
+ stage(`<div class="duo"><div class="pad nb el">${row(0,e.a1,e.b1,e.c1,e.m1)}${row(1,e.a2,e.b2,e.c2,e.m2)}<div class="sum${A&&B?' dim':''}"><span>Sum</span>${sum}</div>${e.work.map(w=>`<p class="hw">${w}</p>`).join('')}</div><div class="ctl">${c}${coach()}${e.ph<3?tools('cancel'):''}</div></div>`)}
+function eAdd(){const e=E,A=e.m1*e.a1+e.m2*e.a2,B=e.m1*e.b1+e.m2*e.b2,Cc=e.m1*e.c1+e.m2*e.c2;
+ if(A&&B){e.slip=1;const same=e.m1*e.a1===e.m2*e.a2||e.m1*e.b1===e.m2*e.b2;wrong('opp');setCoach(same?'They match, but adding matching numbers doubles them. Make one multiplier negative so they\'re opposites.':'Nothing cancels yet. Pick multipliers that turn the x-numbers (or y-numbers) into opposites, like 6x and −6x.','bad');shake();return}
+ e.ph=1;e.dis=new Set();
+ if(!A&&!B){const inf=Cc===0;e.inf=inf;e.q=`Everything cancelled and left 0 = ${fr(Cc)}. So the system has…`;
+  e.opts=shuf([{t:'Infinitely many solutions',ok:inf,msg:`0 = ${fr(Cc)} is never true, so no point works.`},{t:'No solution',ok:!inf,msg:'0 = 0 is always true, so every point on the line works.'},{t:'Just (0, 0)',msg:'When both variables vanish there is no single point. Is the leftover statement true or false?'}]);C=['Whoa, both variables vanished.','']}
+ else{e.v=A?'x':'y';const co=A||B,val=Cc/co;e.q=`${lin([[co,e.v]])} = ${fr(Cc)}, so ${e.v} = ?`;e.opts=nOpts(val,[[Cc,'div'],[-val,'sign',`Dividing by ${fr(co)}: watch the sign.`]],e.v+' = ');right(5);C=[`The ${A?'y':'x'}-terms cancelled. Now finish it.`,'ok']}
+ renderCancel()}
+function ePick(i){const e=E,o=e.opts[i];
+ if(!o.ok){e.dis.add(i);e.slip=1;wrong(o.tr);C=[o.msg||(o.tr?TR[o.tr][1]:'Not quite.'),'bad'];shake();renderCancel();return}
+ if(e.inf!=null&&e.v==null){e.ph=3;right(10);if(!e.inf)badge('para');e.doneT=e.inf?'Infinitely many solutions: the equations are the same line.':'No solution: the lines are parallel.';solved(!e.slip);C=[e.inf?'Both equations are the same line in disguise.':'Same slope, different line. They never meet.','ok']}
+ else if(e.ph===1){const known=e.v==='x'?e.x0:e.y0,ov=e.v==='x'?'y':'x',tgt=ov==='x'?e.x0:e.y0,kc=e.v==='x'?e.a1:e.b1,oc=ov==='x'?e.a1:e.b1;
+  e.work.push(e.v+' = '+fr(known));e.ph=2;e.dis=new Set();right(4);
+  e.q=`Plug ${e.v} = ${fr(known)} into ① to find ${ov}.`;e.opts=nOpts(tgt,[[(e.c1+kc*known)/oc,'sign'],[-tgt,'sign',`Careful dividing by ${fr(oc)}.`]],ov+' = ');C=['Yes! Halfway there.','ok']}
+ else{const ov=e.v==='x'?'y':'x';e.work.push(ov+' = '+fr(ov==='x'?e.x0:e.y0));e.ph=3;right(4);gain(e.slip?6:20);e.doneT=`Solved: (${fr(e.x0)}, ${fr(e.y0)})`;solved(!e.slip);C=[e.slip?'Solved! Try another for a clean run.':'Clean solve. Bonus XP.','ok']}
+ renderCancel()}
+
+/* ---------- Spot the slip ---------- */
+let K;
+function newSpot(){let x0,y0,p,q,a,b,k;do{x0=NZ(-6,6);y0=NZ(-6,6);p=NZ(-4,4);q=y0-p*x0;a=NZ(-5,5);b=NZ(-5,5);k=a+b*p}while(!q||Math.abs(q)>12||Math.abs(b)<2||!k||Math.abs(k)>16);
+ const c=a*x0+b*y0;let err=Math.random()<.17?null:pick(['dist','move','div','back','order']);
+ let ct=b*q;if(err==='dist')ct=-b*q;let rhs=c-ct;if(err==='move')rhs=c+ct;let x=rhs/k;if(err==='div')x=-x;const qq=err==='back'?-q:q,y=p*x+qq;if(err==='order'&&x===y)err='back';
+ const inner=lin([[p,'x'],[q,'']]);
+ const L=[lin([[a,'x']])+par(b,inner)+' = '+fr(c),lin([[a,'x'],[b*p,'x'],[ct,'']])+' = '+fr(c),lin([[k,'x']])+' = '+fr(rhs),'x = '+fr(x),'y = '+plug(p,x,err==='back'?-q:q)+' = '+fr(err==='back'?p*x-q:y),err==='order'?`(${fr(y)}, ${fr(x)})`:`(${fr(x)}, ${fr(y)})`];
+ const bad={dist:1,move:2,div:3,back:4,order:5}[err]??-1;
+ const fix={dist:lin([[a,'x'],[b*p,'x'],[b*q,'']])+' = '+fr(c),move:lin([[k,'x']])+' = '+fr(c-ct),div:'x = '+fr(rhs/k),back:'y = '+plug(p,x,q)+' = '+fr(p*x+q),order:`(${fr(x)}, ${fr(y)})`}[err];
+ const why={dist:`${fr(b)} × ${fr(q)} = ${fr(b*q)}, not ${fr(-b*q)}. The outside number multiplies every term, sign included.`,move:`Moving ${fr(ct)} across the = means doing the opposite: ${fr(c)} − (${fr(ct)}) = ${fr(c-ct)}.`,div:`${fr(rhs)} ÷ ${fr(k)} = ${fr(rhs/k)}. The sign got dropped when dividing.`,back:`Equation ① has ${q<0?'− '+Math.abs(q):'+ '+q}, but they plugged in with the opposite sign. Copy ① exactly.`,order:'They found the right numbers but wrote (y, x). Points are always (x, y).'}[err];
+ K={e1:'y = '+inner,e2:eqs(a,b,c),L,bad,fix,why,ph:0,ok:new Set(),slip:0};C=['Your partner solved this by substitution. Check their work line by line, just like trading papers in class.',''];renderSpot()}
+function renderSpot(){const k=K;
+ stage(`<div class="sys"><div><i>①</i>${k.e1}</div><div><i>②</i>${k.e2}</div></div><div class="duo"><div class="pad nb"><p class="who">Tap the line with the mistake</p>${k.L.map((l,i)=>`<button class="wl${k.ok.has(i)?' fine':''}${k.ph&&i===k.bad?' oops':''}" data-act="kline" data-i="${i}"${k.ph?' disabled':''}><span>${i+1}</span>${l}${k.ph&&i===k.bad?`<em>should be ${k.fix}</em>`:''}</button>`).join('')}</div><div class="ctl"><div class="task">Find the slip in your partner's work.</div>${k.ph?'<button class="go" data-act="knew">Next paper</button>':'<button class="opt" data-act="kclean">No mistakes here</button>'}${coach()}${k.ph?'':tools('spot')}</div></div>`)}
+function kLine(i){if(K.ph)return;
+ if(i===K.bad){K.ph=1;right(12);P.cnt.spot++;if(P.cnt.spot>=5)badge('spot5');solved(!K.slip);C=['Caught it! '+K.why,'ok']}
+ else{K.ok.add(i);K.slip=1;P.streak=0;sBad();save();renderTop();C=[`Line ${i+1} checks out.`+(K.bad<0?' Maybe nothing is wrong?':' Keep looking.'),'bad']}
+ renderSpot()}
+function kClean(){if(K.bad<0){K.ph=1;right(12);solved(!K.slip);C=['Correct: every line checks out. Sometimes your partner is right!','ok']}else{K.slip=1;wrong(null);C=['There\'s a slip in here somewhere. Compare each line with the one before it.','bad'];shake()}renderSpot()}
+
+/* ---------- Lightning ---------- */
+let Z=null;
+function mk3(r,ws){const o=[{t:r,ok:1}],seen=new Set([r]);for(const w of ws)if(!seen.has(w)&&o.length<3){seen.add(w);o.push({t:w})}return shuf(o)}
+function lq(){const t=pick(['count','count','dist','dist','check','point']);
+ if(t==='dist'){const k=Math.random()<.75?-R(2,5):R(2,5),u=NZ(-5,5),v=NZ(-9,9);return {p:`Distribute: ${fr(k)}(${lin([[u,'x'],[v,'']])})`,o:mk3(lin([[k*u,'x'],[k*v,'']]),[lin([[k*u,'x'],[v,'']]),lin([[k*u,'x'],[-k*v,'']]),lin([[-k*u,'x'],[k*v,'']])])}}
+ if(t==='count'){const [r,u]=pick(SL),L1={r,u,b:R(-5,5)},kind=pick(['one','none','inf']);let L2;
+  if(kind==='one'){let r2,u2;do[r2,u2]=pick(SL);while(r2*u===r*u2);L2={r:r2,u:u2,b:R(-5,5)}}else if(kind==='none'){let b;do b=R(-5,5);while(b===L1.b);L2={r,u,b}}else L2=L1;
+  const s2=kind==='inf'?std(L1,pick([2,3])):(Math.random()<.5?si(L2):std(L2,1));
+  return {p:'How many solutions?',s:[si(L1),s2],o:[{t:'One',ok:kind==='one'},{t:'None',ok:kind==='none'},{t:'Infinitely many',ok:kind==='inf'}]}}
+ const x0=R(-4,4),y0=R(-4,4),L1=mkLine(x0,y0),L2=mkLine(x0,y0,L1);
+ if(t==='check'){const yes=Math.random()<.5,pt=yes?[x0,y0]:[x0,y0+NZ(-2,2)];return {p:`Is (${fr(pt[0])}, ${fr(pt[1])}) a solution?`,s:[si(L1),si(L2)],o:[{t:'Yes',ok:yes},{t:'No',ok:!yes}]}}
+ return {p:'Which point solves both?',s:[si(L1),si(L2)],o:mk3(`(${fr(x0)}, ${fr(y0)})`,[`(${fr(y0)}, ${fr(x0)})`,`(${fr(x0)}, ${fr(-y0)})`,`(${fr(-x0)}, ${fr(y0)})`,`(${fr(x0+1)}, ${fr(y0)})`])}}
+function newLight(){Z={on:0,res:null};C=['',''];renderLight()}
+function renderLight(){if(!Z.on){stage(`<div class="lz"><h2>Lightning round</h2><p>60 seconds of rapid-fire questions: how many solutions, distributing negatives, checking points. Three right in a row doubles your points. Six triples them.</p><p>Best score: <b>${P.best}</b></p>${Z.res!=null?`<p class="res">You scored <b>${Z.res}</b> and earned ${Math.round(Z.res/2)} XP.${Z.res>P.prev?' New personal best!':''}</p>`:''}<button class="go" data-act="lstart">${Z.res!=null?'Play again':'Start'}</button></div>`);return}
+ const q=Z.q;stage(`<div class="lz on"><div class="tbar"><i id="tfill" style="width:${Z.t/60*100}%"></i></div><div class="lstat"><span>Score <b>${Z.score}</b></span><span class="cmb">${Z.combo>=6?'×3':Z.combo>=3?'×2':'×1'} combo</span></div><p class="lp">${q.p}</p>${q.s?`<div class="sys sm">${q.s.map((s,i)=>`<div><i>${i?'②':'①'}</i>${s}</div>`).join('')}</div>`:''}<div class="opts">${q.o.map((o,i)=>`<button class="opt" data-act="lopt" data-i="${i}">${o.t}</button>`).join('')}</div></div>`)}
+function lStart(){P.prev=P.best;Object.assign(Z,{on:1,t:60,score:0,combo:0,lock:0,q:lq()});renderLight();Z.iv=setInterval(()=>{Z.t-=.1;const f=$('#tfill');if(f)f.style.width=Math.max(0,Z.t/60*100)+'%';if(Z.t<=0){clearInterval(Z.iv);Z.on=0;Z.res=Z.score;if(Z.score>P.best)P.best=Z.score;if(Z.score>=100)badge('fast');save();gain(Math.round(Z.score/2));if(Z.score)boom(60);renderLight()}},100)}
+function lPick(i,btn){if(Z.lock||!Z.on)return;Z.lock=1;const o=Z.q.o[i],bs=document.querySelectorAll('[data-act=lopt]');
+ if(o.ok){Z.combo++;Z.score+=10*(Z.combo>=6?3:Z.combo>=3?2:1);sOk();btn.classList.add('yes')}else{Z.combo=0;sBad();btn.classList.add('no');bs.forEach((b,j)=>{if(Z.q.o[j].ok)b.classList.add('yes')})}
+ setTimeout(()=>{if(!Z||!Z.on)return;Z.lock=0;Z.q=lq();renderLight()},o.ok?260:900)}
+
+
+/* ---------- Story mode ---------- */
+const PPL={jade:['Jade','var(--a)'],priya:['Priya','var(--b)']};
+const EPS=[
+{t:'Low battery panic',s:[['jade','SOS my phone is at 80% and dropping 5% every 10 minutes'],['jade','and the charger is in YOUR bag 😭'],['priya','your phone is at 20% but it\'s charging. +10% every 10 min'],['jade','ok so at some point we\'re TIED and I get custody of the charger. WHEN'],['priya','this is literally a system of equations. x = number of 10-minute chunks, y = battery %']],
+ st:[{q:'Which equation is Jade\'s battery?',r:'y = 80 − 5x',w:[['y = 80 + 5x','sign','Jade is LOSING battery, so the rise is negative: −5 for every run of 1.'],['y = −5 + 80x',null,'80 is where she STARTS, so it\'s b. The −5 per chunk is the slope (rise over run).']],ok:'yep. starts at 80 (that\'s b). rise −5, run 1. that\'s the slope',why:'Jade starts at 80, so b = 80. She loses 5 every chunk, so the slope (rise/run) is −5.'},
+  {q:'And your battery?',r:'y = 20 + 10x',w:[['y = 20 − 10x','sign','You\'re CHARGING, so your battery goes up. Positive rise.'],['y = 10 + 20x',null,'Start = 20, that\'s b. Change per chunk = +10, that\'s the slope.']],ok:'you start at 20 and rise 10 per chunk. steep 📈',why:'You start at 20 (b) and gain 10 per chunk (slope +10).'},
+  {q:'Set them equal and solve',r:'80 − 5x = 20 + 10x → 60 = 15x → x = 4',w:[['80 − 5x = 20 + 10x → 100 = 5x → x = 20','sign','When −5x moves across the =, it becomes +5x. 80 − 20 = 10x + 5x.'],['80 − 5x = 20 + 10x → 60 = 5x → x = 12','sign','−5x crossing the = turns into +5x, so it\'s 10x + 5x = 15x.']],ok:'x = 4 🙌',why:'Tied means same y, so set them equal. Move 20 left and −5x right: 60 = 15x, so x = 4.'},
+  {q:'So x = 4 means…',r:'After 40 minutes we\'re both at 60%',w:[['After 4 minutes we\'re both at 60%',null,'careful! x counts 10-minute chunks. 4 chunks = 40 minutes.'],['After 40 minutes we\'re both at 4%',null,'plug x = 4 back in: 80 − 5(4) = 60. both at 60%.']],why:'x = 4 chunks of 10 minutes = 40 minutes. Plug in: 80 − 5(4) = 60%.'}],
+ g:{xm:8,xt:1,ym:100,yt:20,xl:'10-minute chunks',yl:'% battery',L:[['Jade',-5,80,'l1'],['You',10,20,'l3']],pt:[4,60]},
+ p:[['jade','60%… TWINS 👯‍♀️'],['jade','wait after that you keep going up and I keep going down??'],['priya','that\'s what slope does. yours rises, hers falls. the lines only cross once'],['jade','tell the charger I loved it']]},
+{t:'Boba budget',s:[['priya','Boba Bliss is $4 a drink'],['priya','Tea Rex has a $10 membership, but then drinks are only $2'],['jade','Tea Rex is such a good name'],['jade','which one is cheaper though 😩'],['priya','depends how many you drink. x = drinks, y = total $']],
+ st:[{q:'Which equation is Boba Bliss?',r:'y = 4x',w:[['y = 4 + x',null,'every drink adds $4, so the slope is 4: rise $4 for every 1 drink.'],['y = 10 + 4x',null,'Boba Bliss has no membership, so it starts at $0.']],ok:'yep. starts at $0, rises $4 per drink',why:'No membership, so it starts at $0 (b = 0). Each drink adds $4 (slope 4).'},
+  {q:'And Tea Rex?',r:'y = 10 + 2x',w:[['y = 2 + 10x',null,'the $10 is paid once at the START, so it\'s b. $2 per drink is the slope.'],['y = 12x',null,'the $10 only happens once, so it\'s the starting point, not part of the slope.']],ok:'starts higher, but a smaller slope 🦖',why:'The $10 membership is paid once, so b = 10. Each drink is $2 (slope 2).'},
+  {q:'When do they cost the same?',r:'4x = 10 + 2x → 2x = 10 → x = 5',w:[['4x = 10 + 2x → 6x = 10 → x = 5/3','sign','move 2x across and it becomes −2x. 4x − 2x = 2x.'],['4x = 10 + 2x → 2x = 10 → x = 20',null,'2x = 10, so divide: 10 ÷ 2 = 5.']],ok:'5 drinks = $20 at both. that\'s the break-even',why:'Same cost means set them equal. Subtract 2x from both sides: 2x = 10, so x = 5.'},
+  {q:'Jade wants 8 drinks this month. Which shop?',r:'Tea Rex: $26 instead of $32',w:[['Boba Bliss: $32 instead of $26',null,'plug in 8. Bliss = 4(8) = $32. Tea Rex = 10 + 2(8) = $26.'],['Same price either way',null,'they only match at exactly 5 drinks. 8 is past the crossing.']],why:'Plug in 8: Bliss is 4(8) = $32 and Tea Rex is 10 + 2(8) = $26. Past the crossing, the smaller slope wins.'}],
+ g:{xm:10,xt:2,ym:40,yt:10,xl:'drinks',yl:'total $',L:[['Bliss',4,0,'l1'],['Tea Rex',2,10,'l2']],pt:[5,20]},
+ p:[['jade','TEA REX MEMBERSHIP SECURED 🦖'],['priya','under 5 drinks, Bliss is cheaper. over 5, Tea Rex. the crossing point is the break-even'],['jade','I\'m going to need way more than 8'],['priya','the slope of your spending concerns me']]},
+{t:'Follower war',s:[['jade','BROOKE has 100 followers on her dance account'],['jade','but she\'s losing 5 a day since the "accidental" lip sync video'],['priya','meanwhile your art account has 10 followers'],['priya','and you\'re gaining 10 a day 👀'],['jade','wait so you\'re gonna PASS her?? WHEN'],['priya','x = days, y = followers. you know the drill']],
+ st:[{q:'Pick the two equations',r:'Me: y = 10 + 10x · Brooke: y = 100 − 5x',w:[['Me: y = 10 + 10x · Brooke: y = 100 + 5x','sign','Brooke is LOSING followers, so her rise is −5 per day.'],['Me: y = 10x + 100 · Brooke: y = 5x − 10',null,'each account has its own start. you start at 10, Brooke starts at 100.']],ok:'correct. you rise 10 per day, she drops 5 per day',why:'You start at 10 and gain 10 a day. Brooke starts at 100 and loses 5 a day.'},
+  {q:'Swap Brooke\'s y into your equation',r:'100 − 5x = 10 + 10x',w:[['100 − 5x = 10x',null,'copy your WHOLE side: 10 + 10x.'],['10 − 5x = 100 + 10x',null,'swap in the expression exactly as written: 100 − 5x.']],ok:'substitution queen',why:'Both equations say what y is, so the two expressions must be equal.'},
+  {q:'Solve for x',r:'90 = 15x → x = 6',w:[['110 = 15x → x = 7.3','sign','subtract 10 from both sides: 100 − 10 = 90.'],['90 = 5x → x = 18','sign','the −5x moves across and becomes +5x: 10x + 5x = 15x.']],ok:'day 6!!',why:'Subtract 10 from both sides and add 5x to both sides: 90 = 15x, so x = 6.'},
+  {q:'Plug back in. How many followers on day 6?',r:'y = 10 + 10(6) = 70',w:[['y = 10 + 6 = 16','back','the slope multiplies x: 10 × 6 = 60, then add the start.'],['y = 100 + 5(6) = 130','sign','Brooke\'s equation is 100 − 5x. 100 − 30 = 70.']],why:'Plug x = 6 into either equation: 10 + 10(6) = 70.'}],
+ g:{xm:10,xt:2,ym:120,yt:20,xl:'days',yl:'followers',L:[['Brooke',-5,100,'l1'],['You',10,10,'l3']],pt:[6,70]},
+ p:[['jade','DAY 6. 70 EACH.'],['jade','and on day 7 you\'re AHEAD 🏆'],['priya','a positive slope beats a negative slope eventually. it\'s science'],['jade','printing this graph and putting it on my wall']]},
+{t:'Parallel lives',s:[['priya','ok weird question'],['priya','my bus leaves school and goes 2 blocks a minute'],['priya','Jade\'s bus starts 6 blocks ahead of mine on the same street, same speed'],['jade','so when does your bus catch mine'],['priya','x = minutes, y = blocks from school']],
+ st:[{q:'Which equations?',r:'Priya: y = 2x · Jade: y = 6 + 2x',w:[['Priya: y = 2x · Jade: y = 6x + 2',null,'6 is Jade\'s head start, so it\'s b. Same speed means the same slope: 2.'],['Priya: y = 2 + x · Jade: y = 6 + x',null,'2 blocks per minute is the slope, so it multiplies x.']],ok:'notice anything about the slopes 👀',why:'Priya starts at 0, Jade at 6. Both go 2 blocks per minute, so both slopes are 2.'},
+  {q:'Set them equal: 2x = 6 + 2x. What happens?',r:'0 = 6. That\'s impossible!',w:[['x = 6',null,'subtract 2x from both sides. the x\'s disappear and you get 0 = 6.'],['x = 0',null,'look again: 2x − 2x = 0, so you\'re left with 0 = 6.']],ok:'exactly. the x\'s vanished and left a lie',why:'Subtracting 2x from both sides leaves 0 = 6, which is false.'},
+  {q:'So when does Priya catch Jade?',r:'Never. Same slope, different start = no solution',w:[['After 6 minutes',null,'both go 2 blocks a minute, so the 6-block gap never shrinks.'],['Always: infinitely many solutions',null,'infinite would need the SAME start too. these are parallel.']],why:'Same slope with different starting points means parallel lines. They never cross, so there\'s no solution.'}],
+ g:{xm:10,xt:2,ym:30,yt:10,xl:'minutes',yl:'blocks from school',L:[['Jade',2,6,'l1'],['Priya',2,0,'l2']]},
+ p:[['jade','so we\'re parallel lines 😭'],['jade','forever near each other but never touching'],['priya','that\'s the most dramatic thing anyone has ever said about slope'],['jade','same slope, different starting point. it\'s literally a metaphor for our friendship'],['priya','get off the bus and walk back like a normal person']]},
+{t:'Bake sale scandal',s:[['jade','the bake sale didn\'t post ANY prices 🙄'],['jade','Priya paid $13 for 2 cookies and 3 brownies'],['jade','I paid $17 for 4 cookies and 3 brownies'],['priya','two mystery prices. x = cookie, y = brownie. elimination time']],
+ st:[{q:'Write both equations',r:'Priya: 2x + 3y = 13 · Jade: 4x + 3y = 17',w:[['Priya: 2x + 3y = 17 · Jade: 4x + 3y = 13',null,'Priya bought 2 cookies and paid $13. Jade bought 4 and paid $17.'],['Priya: 5x = 13 · Jade: 7x = 17',null,'cookies and brownies cost different amounts, so they need different letters.']],ok:'both have 3y… suspicious',why:'Number of cookies × x plus number of brownies × y = what they paid.'},
+  {q:'Which move cancels the brownies?',r:'Multiply Priya\'s equation by −1, then add',w:[['Just add them as they are','opp','3y + 3y = 6y. you need OPPOSITES, like 3y and −3y.'],['Multiply Jade\'s equation by 3',null,'that makes 9y and 3y. still not opposites.']],ok:'now it\'s −3y and +3y. bye brownies',why:'Both have +3y. Multiplying one equation by −1 makes −3y, the opposite, so they cancel.'},
+  {q:'Add: (−2x − 3y = −13) + (4x + 3y = 17)',r:'2x = 4 → x = 2',w:[['6x = 30 → x = 5',null,'−2x + 4x = 2x, and −13 + 17 = 4.'],['2x = 30 → x = 15','sign','after × −1, Priya\'s total is −13. −13 + 17 = 4.']],ok:'cookies are $2',why:'Add straight down: −2x + 4x = 2x, the y\'s cancel, −13 + 17 = 4. So x = 2.'},
+  {q:'Plug x = 2 into Priya\'s: 2(2) + 3y = 13',r:'3y = 9 → y = 3',w:[['3y = 17 → y = 17/3','sign','subtract 4 from both sides: 13 − 4 = 9.'],['3y = 9 → y = 9','div','divide by 3: 9 ÷ 3 = 3.']],why:'4 + 3y = 13. Subtract 4: 3y = 9. Divide by 3: y = 3.'}],
+ g:{xm:7,xt:1,ym:7,yt:1,xl:'cookie price $',yl:'brownie price $',tri:false,L:[['Jade',-4/3,17/3,'l1'],['Priya',-2/3,13/3,'l2']],pt:[2,3]},
+ p:[['jade','$3 BROWNIES??'],['jade','they were the size of a postage stamp'],['priya','cookies $2, brownies $3. elimination never lies'],['jade','I\'m filing a complaint with student council']]},
+{t:'Concert fund',s:[['jade','TICKETS DROP IN A MONTH 🎤'],['jade','I have $90 and can save $5 a week (babysitting is rough)'],['priya','you have $30, but your dog-walking thing pays $20 a week'],['jade','when do we have the SAME amount so we can buy together??'],['priya','x = weeks, y = dollars. season finale, make it count']],
+ st:[{q:'Which equations?',r:'Me: y = 30 + 20x · Jade: y = 90 + 5x',w:[['Me: y = 20 + 30x · Jade: y = 5 + 90x',null,'what you START with is b. what you add each week is the slope.'],['Me: y = 30 − 20x · Jade: y = 90 − 5x','sign','saving means the money goes UP. positive slopes.']],ok:'your slope is 4x steeper than mine 😤',why:'You start at $30 and add $20 a week. Jade starts at $90 and adds $5 a week.'},
+  {q:'Solve it',r:'30 + 20x = 90 + 5x → 15x = 60 → x = 4',w:[['30 + 20x = 90 + 5x → 25x = 120 → x = 4.8','sign','move 5x across: 20x − 5x = 15x. move 30 across: 90 − 30 = 60.'],['30 + 20x = 90 + 5x → 15x = 120 → x = 8','sign','90 − 30 = 60, not 120.']],ok:'week 4!',why:'Set them equal. Subtract 5x and subtract 30 from both sides: 15x = 60, so x = 4.'},
+  {q:'How much will each of you have?',r:'30 + 20(4) = $110',w:[['30 + 20 + 4 = $54','dist','the slope multiplies x: 20 × 4 = 80.'],['90 + 5(4) = $95',null,'recheck: 5 × 4 = 20, and 90 + 20 = 110.']],why:'Plug x = 4 into either equation: 30 + 20(4) = 110.'}],
+ g:{xm:8,xt:2,ym:200,yt:50,xl:'weeks',yl:'$ saved',L:[['Jade',5,90,'l1'],['You',20,30,'l3']],pt:[4,110]},
+ p:[['jade','week 4. $110 each.'],['priya','I just checked the ticket price…'],['priya','$110 😶'],['jade','THE MATH KNEW'],['jade','SEE YOU AT THE CONCERT 🎤✨'],['priya','officially systems of equations experts. season finale 🎬']]}];
+let ST=null;
+function storyStart(ep){if(ST)clearTimeout(ST.tm);ST={ep,log:[],seen:0,si:-1,opts:null,dis:new Set(),typing:null,done:false,slip:0,q:[],then:null};C=['',''];queue(EPS[ep].s.slice(),nextStep)}
+function queue(list,then){ST.q=list;ST.then=then;const me=ST;
+ const step=()=>{if(ST!==me)return;if(!me.q.length){me.typing=null;const t=me.then;me.then=null;renderStory();if(t)t();return}
+  const [who,text]=me.q[0];me.typing=who;renderStory();
+  me.tm=setTimeout(()=>{if(ST!==me)return;me.q.shift();me.typing=null;me.log.push({who,t:text});renderStory();me.tm=setTimeout(step,RM?120:320)},RM?200:Math.min(1500,450+text.length*16))};
+ step()}
+function nextStep(){const E=EPS[ST.ep];ST.si++;
+ if(ST.si<E.st.length){const s=E.st[ST.si];ST.opts=mkOpts(s);ST.dis=new Set();ST.log.push({who:'q',t:s.q});renderStory();return}
+ ST.opts=null;ST.log.push({who:'chart'});renderStory();const me=ST,go2=()=>{if(ST===me){me.then=null;queue(E.p.slice(),finishEp)}};me.q=[];me.then=go2;me.tm=setTimeout(go2,1800)}
+function finishEp(){ST.done=true;const first=P.story<=ST.ep;if(first)P.story=ST.ep+1;save();gain(first?(ST.slip?25:40):10);solved(!ST.slip);if(ST.ep===EPS.length-1)badge('story');renderStory()}
+function stPick(i){const s=EPS[ST.ep].st[ST.si],o=ST.opts[i];
+ if(o.ok){ST.log.push({who:'you',t:o.t});ST.opts=null;right(5);if(s.ok)queue([['priya',s.ok]],nextStep);else nextStep()}
+ else{ST.dis.add(i);ST.slip=1;wrong(o.tr);ST.log.push({who:'you',t:o.t,x:1});queue([['priya',pick(['hmm no. ','wait. ','not quite. ','ummm. '])+(o.msg||TR[o.tr][1])]],null)}}
+function stSkip(){if(!ST)return;clearTimeout(ST.tm);while(ST.q.length){const [w,t]=ST.q.shift();ST.log.push({who:w,t})}ST.typing=null;const t=ST.then;ST.then=null;renderStory();if(t)t()}
+function storyChart(g,anim){const W2=330,H2=236,l=46,r=62,t=16,b=42,sx=x=>l+x/g.xm*(W2-l-r),sy=y=>t+(1-y/g.ym)*(H2-t-b);let s='';
+ for(let x=0;x<=g.xm;x+=g.xt)s+=`<line class="gl" x1="${sx(x)}" y1="${sy(0)}" x2="${sx(x)}" y2="${sy(g.ym)}"/><text class="tk" x="${sx(x)}" y="${sy(0)+14}">${x}</text>`;
+ for(let y=0;y<=g.ym;y+=g.yt)s+=`<line class="gl" x1="${sx(0)}" y1="${sy(y)}" x2="${sx(g.xm)}" y2="${sy(y)}"/><text class="tk" x="${sx(0)-5}" y="${sy(y)+3.5}" style="text-anchor:end">${y}</text>`;
+ s+=`<line class="ax" x1="${sx(0)}" y1="${sy(0)}" x2="${sx(g.xm)}" y2="${sy(0)}"/><line class="ax" x1="${sx(0)}" y1="${sy(0)}" x2="${sx(0)}" y2="${sy(g.ym)}"/><text class="tk" x="${(sx(0)+sx(g.xm))/2}" y="${H2-8}">${g.xl}</text><text class="tk" transform="translate(12 ${(sy(0)+sy(g.ym))/2}) rotate(-90)">${g.yl}</text>`;
+ g.L.forEach(([n,m,b0,c],k)=>{let x2=g.xm,y2=m*x2+b0;if(y2>g.ym){x2=(g.ym-b0)/m;y2=g.ym}if(y2<0){x2=-b0/m;y2=0}
+  s+=`<line class="${c}${anim?' draw':''}" pathLength="1" style="animation-delay:${k*.5}s" x1="${sx(0)}" y1="${sy(b0)}" x2="${sx(x2)}" y2="${sy(y2)}"/><text class="cl ${c}t" x="${sx(x2)+5}" y="${sy(y2)+(k?12:-4)}">${n}</text>`;
+  if(g.tri!==false){const xa=1,ya=m*xa+b0,yb=m*(xa+1)+b0;s+=`<path class="tri" d="M${sx(xa)} ${sy(ya)} H${sx(xa+1)} V${sy(yb)}"/><text class="al" x="${sx(xa+1)+4}" y="${(sy(ya)+sy(yb))/2+4}">${m>0?'+':'−'}${Math.abs(m)}</text>`}});
+ if(g.pt)s+=`<circle class="hit${anim?' fd':''}" style="animation-delay:1s" cx="${sx(g.pt[0])}" cy="${sy(g.pt[1])}" r="6"/><text class="hl" x="${sx(g.pt[0])}" y="${sy(g.pt[1])-12}" style="text-anchor:middle">(${g.pt[0]}, ${g.pt[1]})</text>`;
+ return `<svg class="sch" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Graph of this episode">${s}</svg>`}
+function renderStory(){if(W!=='story'||!ST)return;const E=EPS[ST.ep];
+ const chips=EPS.map((e,i)=>`<button class="epc${i===ST.ep?' on':''}" data-act="ep" data-i="${i}"${i>P.story?' disabled':''}><b>${i+1}</b>${i>P.story?'Locked':e.t}</button>`).join('');
+ const Lg=ST.log,who=m=>m.who==='chart'?'priya':m.who;
+ const ms=`<div class="stamp"><b>Today</b> ${['3:41','4:02','5:17','3:15','12:30','7:48'][ST.ep]} PM</div>`+Lg.map((m,i)=>{const nw=i>=ST.seen?' nw':'',w=who(m),pv=Lg[i-1],nx=Lg[i+1],first=!pv||who(pv)!==w,last=(!nx||who(nx)!==w)&&!(i===Lg.length-1&&ST.typing===w);
+  if(m.who==='q')return `<div class="qcard${nw}"><span>YOUR MOVE</span>${m.t}</div>`;
+  if(m.who==='you')return `<div class="bub me${m.x?' x':''}${last?' tail':''}${first?' gap':''}${nw}">${m.t}</div>${m.x?`<div class="nd${nw}">Not quite. See Priya's reply</div>`:''}`;
+  const p=PPL[w],av=last?`<i style="background:${p[1]}">${p[0][0]}</i>`:'<i class="sp"></i>';
+  const body=m.who==='chart'?`<div class="cbub">${storyChart(E.g,i>=ST.seen)}${E.g.tri===false?'':'<p>The little steps show rise over run: how much each line changes for every 1 step right.</p>'}</div>`:`<div class="bub them${last?' tail':''}">${m.t}</div>`;
+  return `<div class="brow ${w}${first?' gap':''}${nw}">${av}<div class="bw">${first?`<span class="nm">${p[0]}</span>`:''}${body}</div></div>`}).join('');
+ const tw=ST.typing,lw=Lg.length?who(Lg[Lg.length-1]):'';
+ const ty=tw?`<div class="brow ${tw}${lw!==tw?' gap':''}"><i style="background:${PPL[tw][1]}">${PPL[tw][0][0]}</i><div class="bw">${lw!==tw?`<span class="nm">${PPL[tw][0]}</span>`:''}<div class="bub them dots3 tail" aria-label="typing"><b></b><b></b><b></b></div></div></div>`:'';
+ let dock;
+ if(ST.done)dock=`<div class="fin">Episode ${ST.ep+1} complete${ST.slip?'':' with zero slips'}!</div>${ST.ep<EPS.length-1?`<button class="go" data-act="ep" data-i="${ST.ep+1}">Next episode</button>`:'<button class="go" data-act="ep" data-i="0">Rewatch from episode 1</button>'}`;
+ else if(ST.opts&&!ST.typing)dock=`<p class="dl">Reply with:</p>${ST.opts.map((o,i)=>`<button class="rep${ST.dis.has(i)?' no':''}" data-act="stpick" data-i="${i}"${ST.dis.has(i)?' disabled':''}>${o.t}</button>`).join('')}${helpBtn()}`;
+ else dock=`<button class="ghostbtn" data-act="stskip">Skip ahead</button>`;
+ stage(`<div class="eps">${chips}</div><div class="phone"><div class="phd"><div class="avs"><i style="background:var(--a)">J</i><i style="background:var(--b)">P</i></div><b>the trio ›</b><span>Episode ${ST.ep+1}: ${E.t}</span></div><div class="thread" id="thr">${ms}${ty}</div><div class="dock">${dock}</div></div>`);
+ ST.seen=ST.log.length;const th=$('#thr');if(th)th.scrollTop=th.scrollHeight}
+
+/* ---------- Show me how (3 a day) ---------- */
+const HELPS=3;
+const helpsLeft=()=>P.helpDay===today()?Math.max(0,HELPS-(P.helpUsed||0)):HELPS;
+const helpBtn=()=>{const n=helpsLeft();return `<button class="ghostbtn smh" data-act="showme"${n?'':' disabled'}>${n?`I don't get it, show me how (${n} left today)`:'No show-me\'s left today. Try Hint or Ask'}</button>`};
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+function walk(){
+ if(W==='story'){return EPS[ST.ep].st.slice(Math.max(0,ST.si)).map(s=>[s.q+': '+s.r,s.why])}
+ if(W==='graph'){const [L1,L2]=G.L,mb=L=>lin([[L.r/L.u,'x'],[L.b,'']]),o=[];
+  G.S.forEach((s,i)=>{const L=G.L[i];o.push([s+(s.startsWith('y')?'':'  →  '+si(L)),s.startsWith('y')?`Line ${i?'②':'①'} is already in y = mx + b form.`:'Get y alone: move the x-term across (flip its sign), then divide every term by the number in front of y.']);o.push([`Start at ${fr(L.b)}, then rise ${fr(L.r)}, run ${L.u}`,`b = ${fr(L.b)} is where it crosses the y-axis. The slope ${fr(L.r)}/${L.u} means go ${L.r>0?'up':'down'} ${Math.abs(L.r)} and right ${L.u}.`])});
+  if(G.sp==='none')o.push(['Same slope, different b','Parallel lines never cross, so there is no solution.']);
+  else if(G.sp==='inf')o.push(['Same slope, same b','It\'s the same line twice, so there are infinitely many solutions.']);
+  else o.push([`${mb(L1)} = ${mb(L2)}`,'Where the lines cross, both y-values are equal, so set them equal.'],[`x = ${fr(G.x0)}`,'Get the x-terms on one side and the numbers on the other, then divide.'],[`y = ${fr(G.y0)}`,'Plug x into either equation to get y.'],[`(${fr(G.x0)}, ${fr(G.y0)})`,'That\'s the crossing point. Tap it on the grid.']);
+  return o}
+ if(W==='swap')return S.st.slice(S.i).map(s=>[s.r,s.why]);
+ if(W==='cancel'){const e=E;if(e.ph>0&&e.ph<3){const ov=e.v==='x'?'y':'x';return e.ph===1?[[e.q.split(',')[0],'This is what\'s left after the cancel.'],[`${e.v} = ${fr(e.v==='x'?e.x0:e.y0)}`,'Divide both sides by the number in front of the letter, keeping its sign.'],[`${ov} = ${fr(ov==='x'?e.x0:e.y0)}`,`Plug ${e.v} into ① and solve for ${ov}.`]]:[[`${ov} = ${fr(ov==='x'?e.x0:e.y0)}`,`Plug ${e.v} into ① and solve for ${ov}.`]]}
+  let m1,m2,v='x';{const g=gcd(e.a1,e.a2);m1=e.a2/g;m2=-e.a1/g}if(Math.abs(m1)>9||Math.abs(m2)>9){const g=gcd(e.b1,e.b2);m1=e.b2/g;m2=-e.b1/g;v='y'}
+  const A=m1*e.a1+m2*e.a2,B=m1*e.b1+m2*e.b2,Cc=m1*e.c1+m2*e.c2,o=[[`① × ${fr(m1)}:  ${eqs(e.a1*m1,e.b1*m1,e.c1*m1)}`,`Multiply every part of ① by ${fr(m1)}.`],[`② × ${fr(m2)}:  ${eqs(e.a2*m2,e.b2*m2,e.c2*m2)}`,`Multiply every part of ② by ${fr(m2)}. Now the ${v}-terms are opposites.`]];
+  if(!A&&!B){o.push([`0 = ${fr(Cc)}`,'Add them. Everything cancels.'],[Cc?'No solution':'Infinitely many solutions',Cc?'0 = '+fr(Cc)+' is never true, so the lines are parallel.':'0 = 0 is always true, so it\'s the same line.']);return o}
+  const ov=v==='x'?'y':'x',val=v==='x'?e.y0:e.x0,oth=v==='x'?e.x0:e.y0;
+  o.push([`${lin([[A,'x'],[B,'y']])} = ${fr(Cc)}`,`Add straight down. The ${v}-terms cancel to zero.`],[`${ov} = ${fr(val)}`,'Divide both sides by the number in front.'],[`${v} = ${fr(oth)}`,`Plug ${ov} = ${fr(val)} into ① and solve.`],[`(${fr(e.x0)}, ${fr(e.y0)})`,'Write the answer as (x, y).']);
+  return o}
+ if(W==='spot'){if(K.bad<0)return [['Every line checks out','Each line follows correctly from the one before it. Your partner got it right!']];return [[`Line ${K.bad+1}: ${K.L[K.bad]}`,K.why],[`Should be: ${K.fix}`,'Fix it, and every line after it changes too.']]}
+ return []}
+function showMe(){if(!helpsLeft())return;if(P.helpDay!==today()){P.helpDay=today();P.helpUsed=0}P.helpUsed++;save();
+ if(W==='graph')G.slip=1;if(W==='swap')S.slip=1;if(W==='cancel')E.slip=1;if(W==='spot')K.slip=1;if(W==='story'&&ST)ST.slip=1;
+ dStop();DM={w:W,tab:'walk',n:0,steps:walk()};$('#ov').hidden=false;renderLearn();$('#ov .dx').focus()}
+function renderWalk(){const s=DM.steps,n=DM.n,last=n>=s.length-1;$('#dlt').textContent='Show me how';
+ $('#db').innerHTML=`<ol class="walk">${s.slice(0,n+1).map(([a,b],i)=>`<li class="${i===n?'nw':''}"><b>${a}</b><span>${b}</span></li>`).join('')}</ol><div class="dctl">${last?(W==='story'?'<button class="pl" data-act="lclose">Got it, back to the chat</button>':'<button class="pl" data-act="likeit">Try one like it</button><button data-act="lclose">Close</button>'):'<button class="pl" data-act="wnext">Next step</button><button data-act="wall">Show all</button>'}<div class="dots">${s.map((_,i)=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div></div>`}
+
+
+/* ---------- study beats (generated with Web Audio) ---------- */
+const BEATS={lofi:{bpm:74,wave:'triangle',cut:1600,sw:.14,prog:[[57,60,64,67],[53,57,60,64],[55,59,62,65],[52,55,59,64]],k:[0,10],sc:[62,64,67,69,72,74,76]},
+ dreamy:{bpm:62,wave:'sine',cut:2400,sw:0,prog:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,67]],k:[0],sc:[64,67,69,71,74,76,79]},
+ bounce:{bpm:100,wave:'sawtooth',cut:1800,sw:.06,prog:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],k:[0,6,8,14],sc:[60,62,64,67,69,72,74]}};
+let BT=null,NB=null;
+const mtof=n=>440*Math.pow(2,(n-69)/12);
+function noise(){if(NB)return NB;NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NB}
+function env(g,t,a,peak,rel){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+rel)}
+function vox(type,f,t,a,peak,rel,dest,f2){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+rel*.6);env(g,t,a,peak,rel);o.connect(g).connect(dest);o.start(t);o.stop(t+a+rel+.05)}
+function hiss(t,peak,rel,ft,fq,dest){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise();f.type=ft;f.frequency.value=fq;env(g,t,.003,peak,rel);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+rel+.05)}
+function beatStep(s,t){const c=BEATS[BT.mood],st=s%16,bar=Math.floor(s/16),ch=c.prog[bar%c.prog.length],sx=60/c.bpm/4,o=BT.bus;
+ if(st===0){ch.forEach((n,i)=>vox(c.wave,mtof(n)*(1+(i-1.5)*.002),t,.5,c.wave==='sawtooth'?.025:.05,sx*16-.4,o));vox('sine',mtof(ch[0]-24),t,.02,.22,sx*7,o)}
+ if(st===8)vox('sine',mtof(ch[0]-24+(BT.mood==='bounce'?12:7)),t,.02,.18,sx*6,o);
+ if(c.k.includes(st))vox('sine',120,t,.004,.8,.28,o,42);
+ if(st===4||st===12)hiss(t,BT.mood==='dreamy'?.08:.25,.16,'bandpass',1800,o);
+ if(st%2===0)hiss(t,st%4===2?.07:.04,.045,'highpass',7000,o);
+ if(st%4===2&&Math.random()<(BT.mood==='bounce'?.65:.45))vox(BT.mood==='bounce'?'square':'triangle',mtof(pick(c.sc)),t,.01,BT.mood==='bounce'?.035:.07,.45,o)}
+function beatsPlay(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){toast('Music can\'t play in this browser.');return}
+ beatsStop(true);const c=BEATS[P.mood],bus=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=c.cut;bus.gain.value=.0001;bus.gain.exponentialRampToValueAtTime(Math.max(.0001,P.vol/100*.7),AC.currentTime+.6);bus.connect(lp).connect(AC.destination);
+ BT={mood:P.mood,bus,lp,step:0,next:AC.currentTime+.1};
+ BT.iv=setInterval(()=>{if(!BT)return;const cc=BEATS[BT.mood],sx=60/cc.bpm/4;while(BT.next<AC.currentTime+.25){beatStep(BT.step,BT.next+(BT.step%2?cc.sw*sx:0));BT.step++;BT.next+=sx}},60);beatsUI()}
+function beatsStop(quick){if(!BT)return;const b=BT;BT=null;clearInterval(b.iv);try{b.bus.gain.cancelScheduledValues(AC.currentTime);b.bus.gain.setValueAtTime(Math.max(.0001,b.bus.gain.value),AC.currentTime);b.bus.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(quick?.05:.4));setTimeout(()=>{try{b.lp.disconnect()}catch(e){}},600)}catch(e){}beatsUI()}
+function beatsUI(){$('#bpp').textContent=BT?'Pause':'Play';$('#btt').textContent=BT?'Beats on':'Study beats';$('#bp').classList.toggle('playing',!!BT);$('#btb').classList.toggle('playing',!!BT);document.querySelectorAll('#moods button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===P.mood)));$('#bpv').value=P.vol}
+if(!P.mood)P.mood='lofi';if(P.vol==null)P.vol=50;
+$('#btb').addEventListener('click',e=>{e.stopPropagation();const o=$('#bp').hidden;$('#bp').hidden=!o;$('#btb').setAttribute('aria-expanded',String(o));beatsUI()});
+$('#bpp').addEventListener('click',()=>{if(BT)beatsStop();else beatsPlay()});
+$('#moods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.mood=b.dataset.m;save();if(BT)beatsPlay();else beatsUI()});
+$('#bpv').addEventListener('input',e=>{P.vol=+e.target.value;save();if(BT){BT.bus.gain.cancelScheduledValues(AC.currentTime);BT.bus.gain.setTargetAtTime(Math.max(.0001,P.vol/100*.7),AC.currentTime,.05)}});
+document.addEventListener('click',e=>{if(!$('#bp').hidden&&!e.target.closest('#bp')&&!e.target.closest('#btb')){$('#bp').hidden=true;$('#btb').setAttribute('aria-expanded','false')}});
+
+/* ---------- routing ---------- */
+let W='graph';
+const NEW={story:()=>storyStart(Math.min(P.story,EPS.length-1)),graph:newGraph,swap:newSwap,cancel:newCancel,spot:newSpot,light:newLight};
+function go(w){W=w;if(Z&&Z.iv)clearInterval(Z.iv);Z=null;if(ST)clearTimeout(ST.tm);document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.w===w)));NEW[w]()}
+document.addEventListener('click',e=>{
+ const sv=e.target.closest('svg.board');if(sv&&W==='graph'&&G&&G.ph===2){gTap(e,sv);return}
+ const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const d=t.dataset,i=+d.i;
+ switch(d.act){
+  case 'tab':go(d.w);break;
+  case 'mute':P.mute=!P.mute;save();renderTop();break;
+  case 'skin':P.skin=d.k;save();applySkin();renderSide();break;
+  case 'hint':setCoach(HINT[d.w],'');break;
+  case 'skip':P.streak=0;save();renderTop();NEW[W]();break;
+  case 'st':{const lim={r:[-8,8],u:[1,4],b:[-7,7]}[d.k];let v=G.bld[d.k]+(+d.d);if(d.k==='r'&&v===0)v+=+d.d;G.bld[d.k]=Math.max(lim[0],Math.min(lim[1],v));renderGraph();break}
+  case 'gchk':gCheck();break;
+  case 'gsp':if(d.v===G.sp){G.ph=3;G.tap=null;right(12);if(G.sp==='none')badge('para');solved(!G.slip);C=[G.sp==='none'?'Same slope, different y-intercepts: parallel lines never meet.':'Divide ② through and you get ① again. Same line, so every point on it works.','ok'];renderGraph()}else{G.slip=1;wrong(null);setCoach(G.sp?'Close! Compare the y-intercepts. Same slope + same intercept = same line. Different intercept = parallel.':'These lines have different slopes, so they cross exactly once. Tap the crossing.','bad');shake()}break;
+  case 'gnew':newGraph();break;
+  case 'sopt':sPick(i);break;
+  case 'snew':newSwap();break;
+  case 'mm':{const key=d.k==='0'?'m1':'m2';let v=E[key]+(+d.d);if(v===0)v+=+d.d;E[key]=Math.max(-9,Math.min(9,v));renderCancel();break}
+  case 'eadd':eAdd();break;
+  case 'eopt':ePick(i);break;
+  case 'enew':newCancel();break;
+  case 'kline':kLine(i);break;
+  case 'kclean':kClean();break;
+  case 'knew':newSpot();break;
+  case 'lstart':lStart();break;
+  case 'lopt':lPick(i,t);break;
+  case 'learn':openLearn(d.k);break;
+  case 'ep':storyStart(i);break;
+  case 'stpick':stPick(i);break;
+  case 'stskip':stSkip();break;
+  case 'showme':showMe();break;
+  case 'wnext':DM.n=Math.min(DM.steps.length-1,DM.n+1);renderLearn();break;
+  case 'wall':DM.n=DM.steps.length-1;renderLearn();break;
+  case 'likeit':closeLearn();NEW[W]();break;
+  case 'lclose':closeLearn();break;
+  case 'ltab':dStop();DM.tab=d.k;DM.n=0;if(d.k==='demo')dPlay();renderLearn();break;
+  case 'dprev':dStop();DM.n=Math.max(0,DM.n-1);renderLearn();break;
+  case 'dnext':dStop();DM.n=Math.min(demoLen()-1,DM.n+1);renderLearn();break;
+  case 'dplay':if(DM.play){dStop()}else dPlay();renderLearn();break;
+ }});
+$('#tn').addEventListener('toggle',()=>{if(P.trapOpen!==$('#tn').open){P.trapOpen=$('#tn').open;save()}});
+applySkin();renderTop();renderSide();go('story');if(bootMsg)setTimeout(()=>toast(bootMsg),600);
+
+/* ---------- learn: what I need to know + tutorials ---------- */
+const KNOW={
+ story:{t:'Story mode',h:`<p class="big">Real life is full of lines. Anything that starts somewhere and changes by the same amount each time is y = mx + b.</p>
+<ul><li><b>b = where it starts.</b> Your phone is at 20%. You have $30. Brooke has 100 followers.</li>
+<li><b>Slope = how much it changes each time.</b> Look for the word <b>per</b> or <b>every</b>: +10% every 10 minutes, −5 followers per day, $2 per drink. That's rise over run.</li>
+<li>Gaining = positive slope (going up). Losing or spending = negative slope (going down).</li>
+<li>The <b>crossing point</b> is the moment they're equal: a tie, a break-even, when two people have the same amount.</li>
+<li>Same slope, different start? They'll never tie. That's no solution.</li></ul>
+<div class="cheat"><span>Cheat code</span>Start = b. Per/every = slope. Equal = where the lines cross.</div>`},
+ graph:{t:'Graphing',h:`<p class="big">Every equation is a line. The answer is the one spot where the two lines cross, because that point works for both.</p>
+<ul><li><b>y = mx + b</b> is the easy form. <b>b</b> is where you start on the y-axis (the up-and-down line).</li>
+<li><b>m</b> is the slope. Slope = <b>rise ÷ run</b>. Rise = go up (or down if it's negative). Run = go right.</li>
+<li>Slope <code>2</code> means up 2, right 1. Slope <code>−1/3</code> means down 1, right 3.</li>
+<li>Not in y = mx + b? Get y alone first: <code>2x + y = 5</code> → <code>y = −2x + 5</code>. The 2x jumped across the = sign, so its sign flipped.</li>
+<li>Lines never cross (parallel) = <b>no solution</b>. Same line twice = <b>infinitely many</b>.</li></ul>
+<div class="cheat"><span>Cheat code</span>Start at b. Rise, then run. Repeat. Connect the dots. Find where they cross.</div>`},
+ swap:{t:'Substitution',h:`<p class="big">If one equation tells you what y equals, swap it into the other equation. Now there's only one letter left, so you can solve it.</p>
+<ol><li>Get one letter by itself, like <code>y = x + 1</code>.</li>
+<li>Swap it into the other equation, in parentheses: <code>2x + (x + 1) = 10</code>.</li>
+<li>Solve for the letter that's left: <code>x = 3</code>.</li>
+<li>Plug that back in to get the other one: <code>y = 3 + 1 = 4</code>.</li></ol>
+<ul><li>The number outside parentheses multiplies <b>everything</b> inside: <code>−2(x − 4) = −2x + 8</code>.</li>
+<li>Don't stop at x! You need both numbers. Write them as <b>(x, y)</b>.</li></ul>
+<div class="cheat"><span>Cheat code</span>Get it alone. Swap it in. Solve. Plug back.</div>`},
+ cancel:{t:'Elimination',h:`<p class="big">Opposites add up to zero: <code>3y + (−3y) = 0</code>. Stack the equations, add straight down, and one letter disappears.</p>
+<ul><li>Look for a letter with opposite numbers, like <code>+4x</code> and <code>−4x</code>. Then just add.</li>
+<li>Nothing opposite yet? Multiply a whole equation by a number. Multiply <b>every</b> term, on both sides.</li>
+<li>Matching but not opposite (like 2y and 2y)? Multiply one equation by a <b>negative</b> number.</li>
+<li>After one letter cancels, divide to solve, then plug back in for the other letter.</li>
+<li>Everything cancels and you get <code>0 = 0</code>? Infinitely many. Get <code>0 = 5</code>? No solution.</li></ul>
+<div class="cheat"><span>Cheat code</span>Make opposites. Add. Divide. Plug back.</div>`},
+ spot:{t:'Spot the slip',h:`<p class="big">You're the teacher now. Every line should follow from the line right before it. Find the first line that doesn't.</p>
+<ul><li><b>Signs:</b> moving something across the = flips + and −.</li>
+<li><b>Distributing:</b> <code>2(x − 2)</code> is <code>2x − 4</code>, not 2x − 2.</li>
+<li><b>Dividing:</b> keep the sign. <code>−3x = 12</code> means x = −4.</li>
+<li><b>Plugging back in:</b> copy the equation exactly.</li>
+<li><b>Order:</b> answers are always (x, y).</li></ul>
+<p>Best trick of all: plug the final answer into <b>both</b> original equations. If one doesn't work, there's a slip somewhere.</p>
+<div class="cheat"><span>Cheat code</span>One line at a time. Check signs, distributing, dividing.</div>`},
+ light:{t:'Lightning round',h:`<p class="big">Lightning is about fast rules. To figure out how many solutions there are, compare the two equations in y = mx + b form.</p>
+<ul><li><b>Different slopes</b> → the lines cross once → <b>one</b> solution.</li>
+<li><b>Same slope, different b</b> → parallel → <b>no</b> solution.</li>
+<li><b>Same slope, same b</b> → same line → <b>infinitely many</b>.</li>
+<li>Is a point a solution? Plug x and y into <b>both</b> equations. Both true = yes.</li>
+<li>Distributing a negative: negative × negative = positive. <code>−3(x − 5) = −3x + 15</code>.</li></ul>
+<div class="cheat"><span>Cheat code</span>Slopes first. Then intercepts. Points: check both.</div>`}};
+const nbLine=l=>typeof l==='string'?{t:l,c:''}:l;
+const NBD={
+ swap:{sys:['① y = x + 1','② 2x + y = 10'],f:[
+  {hi:0,l:[],c:'Equation ① already tells you what y equals: x + 1.'},
+  {l:['2x + <mark>(x + 1)</mark> = 10'],c:'Swap it in. Wherever ② says y, write (x + 1) in parentheses.'},
+  {l:['2x + (x + 1) = 10','3x + 1 = 10'],c:'Combine the x\'s: 2x + x = 3x.'},
+  {l:['2x + (x + 1) = 10','3x + 1 = 10','3x = 9'],c:'The +1 jumps across the = and becomes −1. 10 − 1 = 9.'},
+  {l:['2x + (x + 1) = 10','3x + 1 = 10','3x = 9','x = 3'],c:'Divide both sides by 3. Now you know x!'},
+  {l:['2x + (x + 1) = 10','3x + 1 = 10','3x = 9','x = 3','y = <mark>3</mark> + 1 = 4'],c:'Plug x = 3 back into ① to find y.'},
+  {l:['2x + (x + 1) = 10','3x + 1 = 10','3x = 9','x = 3','y = 3 + 1 = 4','<span class="box">(3, 4)</span>'],c:'Write it as (x, y). Check in ②: 2(3) + 4 = 10. It works!'}]},
+ cancel:{sys:['① 2x + 3y = 12','② x − y = 1'],f:[
+  {l:[],c:'Look for a letter you can turn into opposites. ① has +3y and ② has −y.'},
+  {hi:1,l:['② × 3:  3x − 3y = 3'],c:'Multiply ALL of ② by 3, both sides. Now it has −3y.'},
+  {l:['② × 3:  3x − 3y = 3','2x <mark>+ 3y</mark> = 12','3x <mark>− 3y</mark> = 3'],c:'Stack ① on top of the new ②. +3y and −3y are opposites!'},
+  {l:['② × 3:  3x − 3y = 3','2x + 3y = 12','3x − 3y = 3','5x = 15'],c:'Add straight down: 2x + 3x = 5x, the y\'s make zero, 12 + 3 = 15.'},
+  {l:['② × 3:  3x − 3y = 3','2x + 3y = 12','3x − 3y = 3','5x = 15','x = 3'],c:'Divide both sides by 5.'},
+  {hi:1,l:['② × 3:  3x − 3y = 3','2x + 3y = 12','3x − 3y = 3','5x = 15','x = 3','3 − y = 1, so y = 2'],c:'Plug x = 3 into the original ② to find y.'},
+  {l:['② × 3:  3x − 3y = 3','2x + 3y = 12','3x − 3y = 3','5x = 15','x = 3','3 − y = 1, so y = 2','<span class="box">(3, 2)</span>'],c:'Answer: (3, 2). Check in ①: 2(3) + 3(2) = 12. Yes!'}]},
+ spot:{sys:['① y = x − 2','② 3x + 2y = 11'],f:[
+  {l:['3x + 2(x − 2) = 11','3x + 2x − 2 = 11','5x − 2 = 11','5x = 13'],c:'Here\'s your partner\'s work. Check each line against the one right before it.'},
+  {l:[{t:'3x + 2(x − 2) = 11 ✓',c:'fine'},'3x + 2x − 2 = 11','5x − 2 = 11','5x = 13'],c:'Line 1: they swapped (x − 2) in for y. Looks right.'},
+  {l:[{t:'3x + 2(x − 2) = 11 ✓',c:'fine'},{t:'3x + 2x <mark>− 2</mark> = 11 ✗',c:'oops'},'5x − 2 = 11','5x = 13'],c:'Line 2: 2(x − 2) should be 2x − 4. They forgot to multiply the 2 into the −2. Found it!'},
+  {l:['3x + 2(x − 2) = 11',{t:'3x + 2x − 4 = 11',c:'fine'},'5x − 4 = 11','5x = 15','x = 3, y = 3 − 2 = 1','<span class="box">(3, 1)</span>'],c:'Fixed: x = 3 and y = 1. One tiny slip changes every line after it.'}]}};
+const GDC=['Two equations = two lines. Let\'s graph y = 2x − 1 and y = −x + 5 and find where they cross.','Line ①: y = 2x − 1. Start at b = −1 on the y-axis.','Slope 2 means 2/1: go UP 2, then RIGHT 1. That lands on a new point.','Do it again (up 2, right 1), then connect the dots into a line.','Line ②: y = −x + 5. Start at 5. Slope −1 means DOWN 1, RIGHT 1. Connect.','They cross at (2, 3). That point is the answer!','Check: 2(2) − 1 = 3 and −2 + 5 = 3. It works in both equations.'];
+function gDemo(n){let s='';for(let i=-7;i<=7;i++)s+=`<line class="${i?'gl':'ax'}" x1="${X(i)}" y1="${Y(-7.6)}" x2="${X(i)}" y2="${Y(7.6)}"/><line class="${i?'gl':'ax'}" x1="${X(-7.6)}" y1="${Y(i)}" x2="${X(7.6)}" y2="${Y(i)}"/>`;
+ for(let i=-6;i<=6;i+=2)if(i)s+=`<text class="tk" x="${X(i)}" y="${Y(0)+13}">${fr(i)}</text><text class="tk" x="${X(0)-6}" y="${Y(i)+3.5}" style="text-anchor:end">${fr(i)}</text>`;
+ const an=(nw,k,c)=>nw?` class="${c}" style="animation-delay:${k*.45}s"`:` class="${c.replace(/ ?(draw|fd)/,'')}"`;
+ const dot=(x,y,c)=>(nw,k)=>`<circle${an(nw,k,c+' fd')} cx="${X(x)}" cy="${Y(y)}" r="5.5"/>`;
+ const arw=(x1,y1,x2,y2,lb,side)=>(nw,k)=>`<line${an(nw,k,'arw draw')} pathLength="1" x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}"/>`+(lb?`<text${an(nw,k,'al fd')} x="${side==='l'?X(x1)-6:(X(x1)+X(x2))/2}" y="${side==='l'?(Y(y1)+Y(y2))/2+4:Y(y2)-7}" style="text-anchor:${side==='l'?'end':'middle'}">${lb}</text>`:'');
+ const ln=(m,b,c)=>(nw,k)=>`<line${an(nw,k,c+' draw')} pathLength="1" x1="${X(-8)}" y1="${Y(-8*m+b)}" x2="${X(8)}" y2="${Y(8*m+b)}"/>`;
+ const hit=(nw,k)=>`<circle${an(nw,k,'hit fd')} cx="${X(2)}" cy="${Y(3)}" r="9"/><text${an(nw,k,'hl fd')} x="${X(2)+13}" y="${Y(3)-11}">(2, 3)</text>`;
+ const F=[[],[dot(0,-1,'d1')],[arw(0,-1,0,1,'up 2','l'),arw(0,1,1,1,'right 1','t'),dot(1,1,'d1')],[arw(1,1,1,3,'',''),arw(1,3,2,3,'',''),dot(2,3,'d1'),ln(2,-1,'l1')],[dot(0,5,'d2'),arw(0,5,0,4,'down 1','l'),arw(0,4,1,4,'right 1','t'),dot(1,4,'d2'),ln(-1,5,'l2')],[hit],[]];
+ let el='',top='';F.forEach((fs,i)=>{if(i>n)return;fs.forEach((f,k)=>{const h=f(i===n,k);if(f===hit)top+=h;else el+=h})});
+ return `<svg class="board" viewBox="0 0 300 300" role="img" aria-label="Tutorial graph">${s}${el}${top}</svg>`}
+const LDC=['Different slopes: the lines cross once. ONE solution.','Same slope, different starting point: parallel lines never meet. NO solution.','Same slope AND same b: it\'s the same line twice. INFINITELY many solutions.','To check a point, plug x and y into both equations. If both come out true, it\'s a solution.'];
+function lDemo(n){const g=(a,b)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"`,mk=(body)=>`<svg viewBox="0 0 120 120" aria-hidden="true"><line class="gl" x1="60" y1="6" x2="60" y2="114"/><line class="gl" x1="6" y1="60" x2="114" y2="60"/>${body}</svg>`;
+ const P3=[['One',mk(`${g([10,105],[110,15])} class="l1"/>${g([10,20],[110,100])} class="l2"/><circle class="hit" cx="60" cy="60" r="6"/>`)],['None',mk(`${g([10,95],[110,35])} class="l1"/>${g([10,65],[110,5])} class="l2"/>`)],['Infinite',mk(`${g([10,100],[110,20])} class="l1" style="stroke-width:7"/>${g([10,100],[110,20])} class="l2" stroke-dasharray="8 8"/>`)]];
+ return `<div class="minis">${P3.map((p,i)=>`<div class="mini${n<3&&i!==n?' dim':''}${i===n?' on':''}">${p[1]}${p[0]}</div>`).join('')}</div>`}
+let DM=null;
+function demoView(w,n){if(w==='graph'||w==='story')return {pic:gDemo(n),cap:GDC[n],len:GDC.length};if(w==='light')return {pic:lDemo(n),cap:LDC[n],len:LDC.length};
+ const D=NBD[w],f=D.f[n],prev=n?D.f[n-1].l.length:0;
+ return {cap:f.c,len:D.f.length,pic:`<div class="pad nb dnb"><div class="dsys">${D.sys.map((s,i)=>`<span class="${f.hi===i?'hi':''}">${s}</span>`).join('')}</div>${f.l.map((l,i)=>{l=nbLine(l);return `<p class="hw ${l.c}${i>=prev?' nw':''}">${l.t}</p>`}).join('')}</div>`}}
+function renderLearn(){$('.dtabs').hidden=DM.tab==='walk';if(DM.tab==='walk')return renderWalk();const w=DM.w;$('#dlt').textContent=KNOW[w].t;$('#tk').setAttribute('aria-selected',String(DM.tab==='know'));$('#td').setAttribute('aria-selected',String(DM.tab==='demo'));
+ if(DM.tab==='know'){$('#db').innerHTML=`<div class="know">${KNOW[w].h}</div><div class="dctl"><button class="pl" data-act="ltab" data-k="demo">Watch the tutorial</button></div>`;return}
+ const v=demoView(w,DM.n);$('#db').innerHTML=`<div class="demo"><div>${v.pic}</div><div><p class="cap" aria-live="polite">${v.cap}</p></div></div><div class="dctl"><button data-act="dprev" aria-label="Previous step"${DM.n?'':' disabled'}>Back</button><button class="pl" data-act="dplay">${DM.play?'Pause':DM.n>=v.len-1?'Replay':'Play'}</button><button data-act="dnext" aria-label="Next step"${DM.n<v.len-1?'':' disabled'}>Next</button><div class="dots">${Array.from({length:v.len},(_,i)=>`<i class="${i<=DM.n?'on':''}"></i>`).join('')}</div></div>`}
+function demoLen(){return demoView(DM.w,0).len}
+function dStop(){if(DM&&DM.iv){clearInterval(DM.iv);DM.iv=0}if(DM)DM.play=false}
+function dPlay(){dStop();if(DM.n>=demoLen()-1)DM.n=0;DM.play=true;DM.iv=setInterval(()=>{if(DM.n<demoLen()-1){DM.n++;if(DM.n>=demoLen()-1)dStop()}else dStop();renderLearn()},3400)}
+function openLearn(k){dStop();DM={w:W,tab:k,n:0,play:false};$('#ov').hidden=false;if(k==='demo')dPlay();renderLearn();$('#ov .dx').focus()}
+function closeLearn(){dStop();$('#ov').hidden=true;DM=null}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeLearn()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DM)closeLearn()});
+
+/* ---------- math coach chat ---------- */
+const FAQ=[
+ [/rise|run|slope/i,'Slope tells you how steep a line is. Rise is how far you go up (or down if it\'s negative). Run is how far you go right. Slope = rise ÷ run.\n\nExample: y = 2/3x + 1 has rise 2, run 3. From any point on the line, go up 2 and right 3 to land on the next point. A whole number like 4 is just 4/1: up 4, right 1.'],
+ [/intercept|\bb\b/i,'The y-intercept is where the line crosses the y-axis (the vertical one). In y = mx + b, it\'s the b.\n\nExample: y = 3x − 2 crosses the y-axis at −2, so you start graphing at (0, −2).'],
+ [/mx|slope.?intercept|form/i,'y = mx + b is slope-intercept form. m is the slope (rise/run) and b is where it crosses the y-axis. Get y by itself to put an equation in this form: 2x + y = 5 becomes y = −2x + 5.'],
+ [/sign|flip|across/i,'When you move a term to the other side of the =, you\'re really adding or subtracting it from both sides, so its sign flips.\n\nExample: 2x + y = 5. Subtract 2x from both sides: y = 5 − 2x. The +2x became −2x.'],
+ [/no solution|parallel/i,'No solution means the lines never cross. That happens when they have the same slope but different y-intercepts, so they\'re parallel. In elimination, everything cancels and you get something false like 0 = 5.'],
+ [/infinit|same line/i,'Infinitely many solutions means both equations are the same line, so every point on it works. Same slope AND same y-intercept. In elimination, everything cancels and you get 0 = 0.'],
+ [/substitut|swap/i,'Substitution: 1) get one variable alone, like y = 2x + 1. 2) Plug that into the OTHER equation in parentheses. 3) Solve for the one variable left. 4) Plug that answer back in to find the other.'],
+ [/eliminat|cancel/i,'Elimination: multiply one or both equations so the x-numbers (or y-numbers) are opposites, like 6x and −6x. Add the equations so that pair cancels to 0. Solve what\'s left, then plug back in for the other variable.'],
+ [/distribut|parenthes/i,'Distributing means the number outside the parentheses multiplies EVERY term inside, signs included.\n\nExample: −3(2x − 5) = −6x + 15. Negative × negative is positive, so the −5 becomes +15.'],
+ [/coefficient/i,'A coefficient is the number stuck to a variable. In 7x − 4y = 8, the coefficient of x is 7 and the coefficient of y is −4.'],
+ [/⁻|raised|little minus/i,'A raised minus like ⁻6 is just −6. Some worksheets write negative numbers that way so they don\'t look like subtraction.'],
+ [/solution|system|answer/i,'A system is two equations at once. The solution is the point (x, y) that makes BOTH true, which is where their lines cross. Check it by plugging x and y into both equations.']];
+const faq=q=>{for(const [re,a] of FAQ)if(re.test(q))return a;return null};
+let SM=null,smOff=0,busy=0;const hist=[];
+(async()=>{try{SM=await window.claude?.use?.('sample')}catch(e){SM=null}})();
+const chat=$('#chat'),msgs=$('#msgs'),ci=$('#ci');
+function bubble(t,who){const b=document.createElement('div');b.className='msg '+who;b.textContent=t;msgs.appendChild(b);msgs.scrollTop=msgs.scrollHeight;return b}
+function screenCtx(){const mode={story:'Story mode (word problems told as a group chat between friends Jade and Priya)',graph:'Graph it (graphing lines on a grid)',swap:'Swap (substitution, choosing the next step)',cancel:'Cancel (elimination, choosing multipliers)',spot:'Spot the slip (finding a mistake in worked substitution)',light:'Lightning round (timed quiz)'}[W];return 'Game mode: '+mode+'\nWhat is on screen: '+$('#stage').innerText.replace(/\n{2,}/g,'\n').slice(0,700)}
+const RULES='You are the friendly math coach inside "Intersect", a practice game for an Algebra 1 student (a teenager) learning systems of linear equations: graphing, substitution and elimination. Answer in plain text only: no markdown, no LaTeX, no bullet symbols. Write math like y = 2x + 3 and use real numbers in a tiny example. Keep it under 90 words, warm and casual but never babyish. If she asks for the answer to the problem on screen, do not just give it: give the next step or a hint and invite her to try. Common traps to watch for: sign flips when moving terms, distributing a negative to every term, dividing by the coefficient, plugging back in carefully, writing points as (x, y). If the question is not about math or the game, say briefly that you can only help with the math here.';
+async function ask(q){q=q.trim();if(!q||busy)return;bubble(q,'me');ci.value='';
+ const isHint=/hint|this problem|stuck|help/i.test(q);
+ if(!SM||smOff){const a=faq(q);bubble(a||(isHint?HINT[W]||'Try the Hint button on the problem, or ask me about rise/run, intercepts, substitution, elimination or signs.':'I can explain rise/run, slope, y-intercepts, y = mx + b, sign flips, distributing, substitution, elimination, and no-solution or infinite systems. Try asking about one of those!'),'bot');return}
+ busy=1;const b=bubble('Thinking…','bot wait');
+ hist.push({role:'user',content:q});
+ const msgsIn=hist.slice(-8);if(msgsIn[0].role!=='user')msgsIn.shift();
+ const last=msgsIn.length-1;const send=msgsIn.map((m,i)=>i===last?{role:'user',content:RULES+'\n\n'+screenCtx()+'\n\nStudent asks: '+m.content}:m);
+ try{const r=await SM(send,{modelTier:'quick',cache:false,onText:({text})=>{if(text){b.classList.remove('wait');b.textContent=text;msgs.scrollTop=msgs.scrollHeight}}});
+  const t=(r&&r.text)||b.textContent;b.classList.remove('wait');b.textContent=t;hist.push({role:'assistant',content:t})}
+ catch(err){hist.pop();b.classList.remove('wait');const a=faq(q);
+  if(err&&err.code==='not_granted'){smOff=1;b.textContent=a||'The coach can\'t reach Claude here, but I can still explain the basics: rise/run, intercepts, substitution, elimination and signs.'}
+  else if(err&&err.code==='rate_limited')b.textContent=(a?a+'\n\n':'')+'(I\'m getting a lot of questions. Give it a minute before asking something new.)';
+  else b.textContent=a||'Hmm, I couldn\'t answer that just now. Try again in a moment.'}
+ busy=0;msgs.scrollTop=msgs.scrollHeight}
+$('#askb').addEventListener('click',()=>{chat.hidden=false;$('#askb').hidden=true;ci.focus()});
+$('#chx').addEventListener('click',()=>{chat.hidden=true;$('#askb').hidden=false;$('#askb').focus()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+$('#cf').addEventListener('submit',e=>{e.preventDefault();ask(ci.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.hidden)$('#chx').click()});
+}
+</script>
+</body>
+</html>
